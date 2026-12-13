@@ -734,4 +734,25 @@ for(var k in (window.__SC||{}))window.__scReady(k);})();
   };
 })();
 </script>
+<script id="qs-wish-lantern">
+(function () {
+  var prev = window.__qsSceneHTML;
+  function siteBase() {
+    var path = location.pathname || "/";
+    if (path.charAt(path.length - 1) !== "/") path = path.slice(0, path.lastIndexOf("/") + 1);
+    // Full URL: the scene document is a blob, and blob pages cannot resolve root-relative paths.
+    return location.origin + path;
+  }
+  window.__qsSceneHTML = function (k) {
+    var src = prev ? prev(k) : (window.__SC && window.__SC[k]);
+    if (!src || k !== "thai") return src;
+    if (src.indexOf("qs-wish-boot") !== -1) return src;
+    var base = siteBase();
+    var boot = '<script id="qs-wish-boot">window.__WISH_ASSET_BASE=' + JSON.stringify(base) + ';</' + 'script>'
+      + '<script src="' + base + 'wish-lantern.js"></' + 'script>';
+    var i = src.lastIndexOf("</body>");
+    return i < 0 ? src + boot : src.slice(0, i) + boot + src.slice(i);
+  };
+})();
+</script>
 </body></html>
