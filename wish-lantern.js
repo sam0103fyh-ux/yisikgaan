@@ -5,7 +5,7 @@
   const Y = -0.93;
   const W = 1.15;
   // Official Pages serves this repo at /yisikgaan/. The preview copy loads
-  // /pixpreview/*.png from the site root, which 404s on that host, and a blob
+  // pixpreview images from the site root, which 404s on that host, and a blob
   // iframe cannot resolve a root-relative path. The picker sets __WISH_ASSET_BASE
   // to its own directory before this script runs.
   function wishAsset(file) {
@@ -63,12 +63,14 @@
     rules.push('#qsWishActions{display:flex;gap:.6em;justify-content:flex-end;margin-top:.9em}');
     rules.push('#qsWishActions button{padding:.55em 1em;border-radius:.8em;border:1px solid #f3ead866;background:#3a3144;color:#f3ead8;font:600 14px system-ui,sans-serif;cursor:pointer}');
     rules.push('#qsWishActions .ok{background:#6b3d5a;border-color:#e9b7c988}');
+    rules.push('#qsWishPick{margin:0 0 .7em;padding:.45em .7em;border-radius:.7em;background:#2a2230;border:1px solid #f3ead844;font-size:13px;letter-spacing:.04em}');
+    rules.push('#qsWishPick b{color:#f0d7a0}');
     st.textContent = rules.join(String.fromCharCode(10));
     document.head.appendChild(st);
 
     const panel = document.createElement('div');
     panel.id = 'qsWishPanel';
-    panel.innerHTML = '<div id="qsWishCard"><h3>寫低你嘅心願</h3><p>字會寫喺蓮花水燈上面，再放到河面慢慢飄走。</p><input id="qsWishInput" maxlength="12" placeholder="例如：願家人平安" autocomplete="off" /><div id="qsWishActions"><button type="button" id="qsWishCancel">取消</button><button type="button" class="ok" id="qsWishOk">放到河面</button></div></div>';
+    panel.innerHTML = '<div id="qsWishCard"><h3>寫低你嘅心願</h3><p id="qsWishPick">而家揀咗：<b id="qsWishPickLabel">蓮花水燈</b></p><p>字會寫喺水燈上面，再由碼頭慢慢向南飄走。</p><input id="qsWishInput" maxlength="12" placeholder="例如：願家人平安" autocomplete="off" /><div id="qsWishActions"><button type="button" id="qsWishCancel">取消</button><button type="button" class="ok" id="qsWishOk">放到河面</button></div></div>';
     document.body.appendChild(panel);
 
     const input = panel.querySelector('#qsWishInput');
@@ -85,7 +87,7 @@
       if (!text) { input.focus(); return; }
       panel.classList.remove('on');
       if (!nearStand()) return;
-      api.release(text);
+      api.release(text, { shape: selectedShape || 'lotus' });
     });
     input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
@@ -166,116 +168,391 @@
     }
   }
 
-  // 碼頭展示水燈裝置：一個木座，上面展示開羅像素粉紅蓮花（lotus.png）。行近再撳裝置先開寫心願畫面。
-  const STAND = { x: 39.6, z: -16.95, near: 2.6, floor: 0.08 };
+  // 碼頭展示水燈裝置：長枱並排擺立體蓮花同方形米紙燈。撳邊盞就揀邊款，行近再開心願框。
+  // 場景南向：小地圖「北」喺頂，toM 用細 z 對應畫布頂，minimap camera up=(0,0,-1) ⇒ 北=-Z、南=+Z。
+  const STAND = { x: 39.6, z: -16.95, near: 2.8, floor: 0.08 };
+  // 展示燈基準：舊展示蓮花闊 0.25；用戶要再大三分之二 ⇒ 0.25 * 5/3。
+  const SHOW_LOTUS_W0 = 0.25;
+  const SHOW_SCALE_MUL = 5 / 3;
+  const SHOW_LOTUS_W = SHOW_LOTUS_W0 * SHOW_SCALE_MUL; // ≈0.4167
+  // 河面立體蓮花葉直徑約 1.28，用呢個做縮放基準
+  const RIVER_LOTUS_DIAM = 1.28;
+  const SHOW_MODEL_SCALE = SHOW_LOTUS_W / RIVER_LOTUS_DIAM;
+  const TABLE_TOP_W = 0.60 * 2; // 長一倍，兩盞並排
+  const TABLE_TOP_D = 0.43;
   let standRoot = null;
   let standTaps = 0;
+  let selectedShape = 'lotus';
+  function shapeLabel(shape) {
+    return shape === 'square' ? '方形水燈' : '蓮花水燈';
+  }
+  function syncWishPickUI() {
+    const el = document.getElementById('qsWishPickLabel');
+    if (el) el.textContent = shapeLabel(selectedShape);
+  }
   function nearStand() {
     const S = window.__xp && window.__xp.S;
     if (!S || !S.on || !standRoot) return false;
     return Math.hypot(S.x - STAND.x, S.z - STAND.z) <= STAND.near;
   }
-  function openWishPanel() {
+  function openWishPanel(shape) {
     if (!nearStand()) return false;
+    if (shape === 'lotus' || shape === 'square') selectedShape = shape;
     const panel = document.getElementById('qsWishPanel');
     const input = document.getElementById('qsWishInput');
     if (!panel || !input) return false;
+    syncWishPickUI();
     panel.classList.add('on');
     input.value = '';
     setTimeout(() => input.focus(), 50);
     return true;
   }
+  function makePixelGlowTex(T) {
+    const glowCanvas = document.createElement('canvas');
+    const GN = 21;
+    glowCanvas.width = GN; glowCanvas.height = GN;
+    const gctx = glowCanvas.getContext('2d');
+    const gcx = (GN - 1) / 2;
+    for (let gy = 0; gy < GN; gy++) {
+      for (let gx = 0; gx < GN; gx++) {
+        const d = Math.hypot(gx - gcx, gy - gcx);
+        let col = null;
+        if (d < 2.2) col = 'rgba(255, 248, 206, 0.92)';
+        else if (d < 4.1) col = 'rgba(255, 226, 120, 0.78)';
+        else if (d < 6.0) col = 'rgba(255, 196, 64, 0.58)';
+        else if (d < 7.8) col = 'rgba(255, 168, 42, 0.36)';
+        else if (d < 9.3) col = 'rgba(255, 146, 32, 0.18)';
+        if (!col) continue;
+        gctx.fillStyle = col;
+        gctx.fillRect(gx, gy, 1, 1);
+      }
+    }
+    const tex = new T.CanvasTexture(glowCanvas);
+    tex.magFilter = T.NearestFilter;
+    tex.minFilter = T.NearestFilter;
+    tex.generateMipmaps = false;
+    tex.colorSpace = T.SRGBColorSpace;
+    return tex;
+  }
+  function buildShowLotus3D(T, glowTex) {
+    const pivot = new T.Group();
+    pivot.name = 'standLotus3D';
+    pivot.userData.standShape = 'lotus';
+    const petalShape = new T.Shape();
+    petalShape.moveTo(0, 0);
+    petalShape.bezierCurveTo(0.16, 0.08, 0.18, 0.42, 0.0, 0.62);
+    petalShape.bezierCurveTo(-0.18, 0.42, -0.16, 0.08, 0, 0);
+    const petalGeo = new T.ExtrudeGeometry(petalShape, { depth: 0.035, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.01, bevelSegments: 1, curveSegments: 8 });
+    const pp = petalGeo.attributes.position;
+    for (let i = 0; i < pp.count; i++) {
+      const y = pp.getY(i);
+      const t = Math.max(0, Math.min(1, y / 0.62));
+      pp.setZ(i, pp.getZ(i) + Math.sin(t * Math.PI) * 0.06 - t * t * 0.02);
+    }
+    pp.needsUpdate = true;
+    petalGeo.computeVertexNormals();
+    const addRing = (count, scale, radius, tilt, y0, color, phase) => {
+      for (let i = 0; i < count; i++) {
+        const a = phase + i / count * Math.PI * 2;
+        const holder = new T.Group();
+        holder.rotation.y = a;
+        const petal = new T.Mesh(petalGeo, new T.MeshLambertMaterial({ color, side: T.DoubleSide }));
+        petal.userData.standShape = 'lotus';
+        petal.scale.setScalar(scale);
+        petal.position.set(0, y0, radius);
+        petal.rotation.x = tilt;
+        holder.add(petal);
+        pivot.add(holder);
+      }
+    };
+    const leaf = new T.Mesh(
+      new T.CylinderGeometry(0.64, 0.60, 0.10, 32),
+      [
+        new T.MeshLambertMaterial({ color: 0x3d6122 }),
+        new T.MeshLambertMaterial({ color: 0x6e9238 }),
+        new T.MeshLambertMaterial({ color: 0x2c4a18 })
+      ]
+    );
+    leaf.position.y = 0.05;
+    leaf.userData.standShape = 'lotus';
+    pivot.add(leaf);
+    addRing(8, 1.05, 0.28, 0.95, 0.10, 0xd85a88, 0.15);
+    addRing(8, 0.95, 0.18, 0.55, 0.12, 0xee78a2, 0.52);
+    addRing(6, 0.70, 0.16, 0.62, 0.13, 0xf7a0bc, 0.05);
+    addRing(5, 0.52, 0.13, 0.78, 0.12, 0xffc2d4, 0.35);
+    const candle = new T.Mesh(new T.CylinderGeometry(0.09, 0.11, 0.07, 16), new T.MeshBasicMaterial({ color: 0xf2b52a }));
+    candle.position.y = 0.40;
+    candle.userData.standShape = 'lotus';
+    pivot.add(candle);
+    const candleTop = new T.Mesh(new T.CylinderGeometry(0.07, 0.085, 0.025, 16), new T.MeshBasicMaterial({ color: 0xffd978 }));
+    candleTop.position.y = 0.445;
+    candleTop.userData.standShape = 'lotus';
+    pivot.add(candleTop);
+    const flame = new T.Mesh(new T.ConeGeometry(0.038, 0.16, 10), new T.MeshBasicMaterial({ color: 0xfff4b0 }));
+    flame.position.y = 0.54;
+    flame.userData.standShape = 'lotus';
+    pivot.add(flame);
+    const flameCore = new T.Mesh(new T.ConeGeometry(0.018, 0.09, 8), new T.MeshBasicMaterial({ color: 0xfffbe8 }));
+    flameCore.position.y = 0.525;
+    flameCore.userData.standShape = 'lotus';
+    pivot.add(flameCore);
+    const lotusGlow = new T.Sprite(new T.SpriteMaterial({
+      map: glowTex, transparent: true, opacity: 0.9,
+      depthWrite: false, blending: T.AdditiveBlending
+    }));
+    lotusGlow.scale.set(0.46, 0.50, 1);
+    lotusGlow.position.set(0, 0.50, 0.02);
+    lotusGlow.renderOrder = 8;
+    lotusGlow.userData.standShape = 'lotus';
+    pivot.add(lotusGlow);
+    // 願平安標籤
+    const textCanvas = document.createElement('canvas');
+    textCanvas.width = 256; textCanvas.height = 80;
+    const tctx = textCanvas.getContext('2d');
+    tctx.clearRect(0, 0, 256, 80);
+    tctx.textAlign = 'center';
+    tctx.textBaseline = 'middle';
+    tctx.font = '700 36px "Noto Sans CJK TC","Noto Sans CJK HK","PingFang HK","Microsoft JhengHei",sans-serif';
+    tctx.lineJoin = 'round';
+    tctx.lineWidth = 6;
+    tctx.strokeStyle = 'rgba(12,28,12,0.95)';
+    tctx.fillStyle = '#fff8e6';
+    tctx.strokeText('願平安', 128, 42);
+    tctx.fillText('願平安', 128, 42);
+    const textTex = new T.CanvasTexture(textCanvas);
+    textTex.magFilter = T.NearestFilter;
+    textTex.minFilter = T.NearestFilter;
+    textTex.generateMipmaps = false;
+    textTex.colorSpace = T.SRGBColorSpace;
+    const label = new T.Mesh(
+      new T.PlaneGeometry(0.9, 0.28),
+      new T.MeshBasicMaterial({ map: textTex, transparent: true, depthWrite: false, side: T.DoubleSide })
+    );
+    label.position.set(0, 0.12, 0.55);
+    label.userData.standShape = 'lotus';
+    pivot.add(label);
+    pivot.scale.setScalar(SHOW_MODEL_SCALE);
+    return pivot;
+  }
+  function buildShowSquare3D(T, glowTex) {
+    const grp = new T.Group();
+    grp.name = 'standSquare3D';
+    grp.userData.standShape = 'square';
+    const mat = (color) => new T.MeshBasicMaterial({ color });
+    const box = (w, h, d, color, x, y, z) => {
+      const m = new T.Mesh(new T.BoxGeometry(w, h, d), mat(color));
+      m.position.set(x, y, z);
+      m.userData.standShape = 'square';
+      grp.add(m);
+      return m;
+    };
+    const base = new T.Mesh(new T.BoxGeometry(1.05, 0.07, 1.05), mat(0x6b8f3a));
+    base.position.y = 0.035;
+    base.userData.standShape = 'square';
+    grp.add(base);
+    const top = new T.Mesh(new T.BoxGeometry(0.92, 0.03, 0.92), mat(0x87a84a));
+    top.position.y = 0.08;
+    top.userData.standShape = 'square';
+    grp.add(top);
+    const rimC = 0x4e7028;
+    box(1.08, 0.05, 0.08, rimC, 0, 0.09, 0.50);
+    box(1.08, 0.05, 0.08, rimC, 0, 0.09, -0.50);
+    box(0.08, 0.05, 1.08, rimC, 0.50, 0.09, 0);
+    box(0.08, 0.05, 1.08, rimC, -0.50, 0.09, 0);
+    const flower = (x, z, c) => {
+      box(0.16, 0.05, 0.16, c, x, 0.12, z);
+      box(0.08, 0.04, 0.08, 0xf2d27a, x, 0.16, z);
+    };
+    flower(0.32, 0.32, 0xe36a96);
+    flower(-0.32, 0.32, 0xf07aa4);
+    flower(0.32, -0.32, 0xd85a88);
+    flower(-0.32, -0.32, 0xe878a0);
+    const candleScale = 5;
+    const paperCanvas = document.createElement('canvas');
+    paperCanvas.width = 64;
+    paperCanvas.height = 64;
+    const pctx = paperCanvas.getContext('2d');
+    pctx.fillStyle = '#f6c56a';
+    pctx.fillRect(0, 0, 64, 64);
+    const warm = pctx.createRadialGradient(32, 36, 2, 32, 34, 30);
+    warm.addColorStop(0, 'rgba(255, 140, 28, 1)');
+    warm.addColorStop(0.42, 'rgba(255, 168, 48, 0.95)');
+    warm.addColorStop(0.78, 'rgba(255, 196, 80, 0.62)');
+    warm.addColorStop(1, 'rgba(255, 214, 120, 0.22)');
+    pctx.fillStyle = warm;
+    pctx.fillRect(0, 0, 64, 64);
+    for (let i = 0; i < 90; i++) {
+      const x = (i * 17) % 64;
+      const y = (i * 29) % 64;
+      pctx.strokeStyle = i % 3 === 0 ? 'rgba(196,176,140,0.35)' : 'rgba(255,250,240,0.45)';
+      pctx.beginPath();
+      pctx.moveTo(x, y);
+      pctx.lineTo(x + 6 + (i % 5), y + ((i % 4) - 1));
+      pctx.stroke();
+    }
+    const paperTex = new T.CanvasTexture(paperCanvas);
+    paperTex.magFilter = T.NearestFilter;
+    paperTex.minFilter = T.NearestFilter;
+    const paperOpt = (color) => new T.MeshBasicMaterial({
+      map: paperTex, color, transparent: true, opacity: 0.58, depthWrite: false
+    });
+    const candleMats = [
+      paperOpt(0xf0c878), paperOpt(0xf3d08a), paperOpt(0xf6dc9a),
+      paperOpt(0xe0b45e), paperOpt(0xf4d28c), paperOpt(0xecc47a)
+    ];
+    const candleH = 0.22 * candleScale / 2;
+    const candleW = 0.12 * candleScale;
+    const inner = new T.Mesh(
+      new T.BoxGeometry(candleW * 0.28, candleH * 0.62, candleW * 0.28),
+      new T.MeshBasicMaterial({ color: 0xfff3b0 })
+    );
+    inner.position.y = 0.09 + candleH * 0.34;
+    inner.renderOrder = 2;
+    inner.userData.standShape = 'square';
+    grp.add(inner);
+    const innerFlame = new T.Mesh(
+      new T.BoxGeometry(candleW * 0.10, candleH * 0.18, candleW * 0.10),
+      new T.MeshBasicMaterial({ color: 0xffffff })
+    );
+    innerFlame.position.y = 0.09 + candleH * 0.72;
+    innerFlame.renderOrder = 2;
+    innerFlame.userData.standShape = 'square';
+    grp.add(innerFlame);
+    const innerGlow = new T.Sprite(new T.SpriteMaterial({
+      map: glowTex, color: 0xff9a2e, transparent: true, opacity: 1,
+      depthWrite: false, depthTest: false, blending: T.AdditiveBlending
+    }));
+    innerGlow.scale.set(candleW * 0.86, candleH * 0.88, 1);
+    innerGlow.position.set(0, 0.09 + candleH * 0.48, 0);
+    innerGlow.renderOrder = 6;
+    innerGlow.userData.standShape = 'square';
+    grp.add(innerGlow);
+    const candle = new T.Mesh(new T.BoxGeometry(candleW, candleH, candleW), candleMats);
+    candle.position.y = 0.09 + candleH / 2;
+    candle.renderOrder = 4;
+    candle.userData.standShape = 'square';
+    grp.add(candle);
+    const wishCanvas = document.createElement('canvas');
+    wishCanvas.width = 128; wishCanvas.height = 40;
+    const wctx = wishCanvas.getContext('2d');
+    wctx.clearRect(0, 0, 128, 40);
+    wctx.textAlign = 'center';
+    wctx.textBaseline = 'middle';
+    wctx.font = '700 26px "Noto Sans CJK TC","Noto Sans CJK HK","PingFang HK",sans-serif';
+    wctx.lineWidth = 5;
+    wctx.strokeStyle = 'rgba(12,28,12,0.95)';
+    wctx.fillStyle = '#fff8e6';
+    wctx.strokeText('願平安', 64, 20);
+    wctx.fillText('願平安', 64, 20);
+    const wishTex = new T.CanvasTexture(wishCanvas);
+    wishTex.magFilter = T.NearestFilter;
+    wishTex.minFilter = T.NearestFilter;
+    wishTex.generateMipmaps = false;
+    wishTex.colorSpace = T.SRGBColorSpace;
+    const label = new T.Mesh(
+      new T.PlaneGeometry(0.62, 0.20),
+      new T.MeshBasicMaterial({ map: wishTex, transparent: true, depthWrite: false, side: T.DoubleSide })
+    );
+    label.rotation.x = -Math.PI / 2;
+    label.position.set(0, 0.105, 0.30);
+    label.renderOrder = 14;
+    label.userData.standShape = 'square';
+    grp.add(label);
+    grp.scale.setScalar(SHOW_MODEL_SCALE);
+    return grp;
+  }
   function buildStand(T, scene, img) {
     if (standRoot) return standRoot;
     const grp = new T.Group();
     grp.name = 'wishLanternStand';
-    // 三維木座：每件都係有厚度嘅立體（六面），縮細一半（相對上一版）
+    grp.userData.noCollide = true; // 展示位要行得過
     const woodSide = new T.MeshLambertMaterial({ color: 0x6b3f22 });
     const woodTop = new T.MeshLambertMaterial({ color: 0xa9683a });
     const woodDark = new T.MeshLambertMaterial({ color: 0x4a2a16 });
     const woodDarkTop = new T.MeshLambertMaterial({ color: 0x6a3f22 });
     const gold = new T.MeshLambertMaterial({ color: 0xd9a441 });
     const goldSide = new T.MeshLambertMaterial({ color: 0xa87a28 });
-    // BoxGeometry 面次序：+x, -x, +y, -y, +z, -z
     const boxMats = (side, top) => [side, side, top, side, side, side];
-    const add = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); grp.add(m); return m; };
-    // 底座
-    add(new T.BoxGeometry(0.625, 0.06, 0.475), boxMats(woodDark, woodDarkTop), 0, 0.03, 0);
-    // 四隻腳，睇得出中間有空間
+    const add = (geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.userData.noCollide = true; grp.add(m); return m; };
+    // 底座加長
+    add(new T.BoxGeometry(TABLE_TOP_W + 0.025, 0.06, TABLE_TOP_D + 0.045), boxMats(woodDark, woodDarkTop), 0, 0.03, 0);
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
-      add(new T.BoxGeometry(0.07, 0.21, 0.07), boxMats(woodSide, woodTop), sx * 0.17, 0.06 + 0.105, sz * 0.12);
+      add(new T.BoxGeometry(0.07, 0.21, 0.07), boxMats(woodSide, woodTop), sx * (TABLE_TOP_W * 0.38), 0.06 + 0.105, sz * 0.12);
     }
-    // 下層橫板
-    add(new T.BoxGeometry(0.44, 0.025, 0.32), boxMats(woodDark, woodDarkTop), 0, 0.14, 0);
-    // 枱面：厚身木板，側面見到厚度
-    add(new T.BoxGeometry(0.60, 0.05, 0.43), boxMats(woodSide, woodTop), 0, 0.295, 0);
-    add(new T.BoxGeometry(0.61, 0.012, 0.44), boxMats(goldSide, gold), 0, 0.326, 0);
+    add(new T.BoxGeometry(TABLE_TOP_W * 0.73, 0.025, TABLE_TOP_D * 0.74), boxMats(woodDark, woodDarkTop), 0, 0.14, 0);
+    add(new T.BoxGeometry(TABLE_TOP_W, 0.05, TABLE_TOP_D), boxMats(woodSide, woodTop), 0, 0.295, 0);
+    add(new T.BoxGeometry(TABLE_TOP_W + 0.01, 0.012, TABLE_TOP_D + 0.01), boxMats(goldSide, gold), 0, 0.326, 0);
     const topY = 0.332;
-    // 展示嘅粉紅蓮花：用開羅像素 lotus.png。縮細到合適碼頭比例。
-    // 唔再跟鏡頭轉：固定面向碼頭行人嗰邊（+z），並加厚身，側面睇到厚度。
-    const tex = new T.Texture(img);
-    tex.needsUpdate = true;
-    tex.magFilter = T.NearestFilter;
-    tex.minFilter = T.NearestFilter;
-    tex.generateMipmaps = false;
-    tex.colorSpace = T.SRGBColorSpace;
-    const asp = img.width / img.height;
-    const w = 0.25, h = w / asp;
-    const lean = new T.Group();
-    lean.rotation.x = TILT;
-    lean.rotation.y = 55 * Math.PI / 180; // 轉 55 度：側面望到蓮花形狀同厚身邊，唔會只剩一條窄邊
-    lean.position.y = topY;
-    const faceMat = new T.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.35, side: T.FrontSide, depthWrite: true });
-    const backMat = new T.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.35, side: T.BackSide, color: 0xd8c8c8 });
-    const lotus = new T.Mesh(new T.PlaneGeometry(1, 1), faceMat);
-    lotus.scale.set(w, h, 1);
-    lotus.position.set(0, h * (0.5 - 0.012), 0);
-    lean.add(lotus);
-    // 厚身：後面再放一片，中間隔開，側面就見到兩層之間嘅厚度
-    const DEPTH = 0.06;
-    const back = new T.Mesh(new T.PlaneGeometry(1, 1), backMat);
-    back.scale.set(w, h, 1);
-    back.position.set(0, h * (0.5 - 0.012), -DEPTH);
-    lean.add(back);
-    // 中間夾幾層，側面見到蓮花本身嘅厚度
-    const midMat = new T.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: 0.35, side: T.DoubleSide, color: 0xffffff, depthWrite: true });
-    for (let i = 1; i < 8; i++) {
-      const mid = new T.Mesh(new T.PlaneGeometry(1, 1), midMat);
-      mid.scale.set(w, h, 1);
-      mid.position.set(0, h * (0.5 - 0.012), -DEPTH * i / 8);
-      lean.add(mid);
-    }
-    // 葉底厚邊：一片綠色厚身橢圓座，蓮花坐喺上面
-    const leafSide = new T.MeshLambertMaterial({ color: 0x3f5a22 });
-    const leafTop = new T.MeshLambertMaterial({ color: 0x6f8a3a });
-    const base = new T.Mesh(new T.CylinderGeometry(w * 0.42, w * 0.38, 0.022, 20), [leafSide, leafTop, leafSide]);
-    base.position.set(0, topY + 0.011, -DEPTH * 0.4);
-    grp.add(base);
-    grp.add(lean);
-    grp.userData.lean = lean;
-    grp.userData.lotus = lotus;
-    grp.userData.dims = { lotusW: w, depth: DEPTH, topW: 0.60, topD: 0.43, topThick: 0.05 };
-    // 撳嘅範圍：包住木座同蓮花嘅隱形盒（細裝置都容易撳到）
+    const glowTex = makePixelGlowTex(T);
+    const lotus = buildShowLotus3D(T, glowTex);
+    lotus.position.set(-TABLE_TOP_W * 0.22, topY, 0);
+    lotus.rotation.y = 20 * Math.PI / 180;
+    grp.add(lotus);
+    const square = buildShowSquare3D(T, glowTex);
+    square.position.set(TABLE_TOP_W * 0.22, topY, 0);
+    square.rotation.y = -15 * Math.PI / 180;
+    grp.add(square);
+    // 各盞獨立撳掣盒
+    const mkHit = (shape, x) => {
+      const hit = new T.Mesh(
+        new T.BoxGeometry(TABLE_TOP_W * 0.48, 1.15, 0.85),
+        new T.MeshBasicMaterial({ visible: false })
+      );
+      hit.position.set(x, 0.55, 0);
+      hit.name = shape === 'lotus' ? 'wishStandHitLotus' : 'wishStandHitSquare';
+      hit.userData.standShape = shape;
+      hit.userData.noCollide = true;
+      grp.add(hit);
+      return hit;
+    };
+    const hitLotus = mkHit('lotus', -TABLE_TOP_W * 0.22);
+    const hitSquare = mkHit('square', TABLE_TOP_W * 0.22);
+    // 兼容舊邏輯：成個枱都有一個大 hit
     const hit = new T.Mesh(
-      new T.BoxGeometry(0.9, 1.0, 0.8),
+      new T.BoxGeometry(TABLE_TOP_W + 0.3, 1.0, 0.85),
       new T.MeshBasicMaterial({ visible: false })
     );
     hit.position.y = 0.5;
     hit.name = 'wishLanternStandHit';
+    hit.userData.noCollide = true;
     grp.add(hit);
+    grp.userData.lotus = lotus;
+    grp.userData.square = square;
     grp.userData.hit = hit;
+    grp.userData.hitLotus = hitLotus;
+    grp.userData.hitSquare = hitSquare;
+    grp.userData.dims = {
+      lotusW: SHOW_LOTUS_W,
+      lotusW0: SHOW_LOTUS_W0,
+      scaleMul: SHOW_SCALE_MUL,
+      modelScale: SHOW_MODEL_SCALE,
+      topW: TABLE_TOP_W,
+      topD: TABLE_TOP_D,
+      topThick: 0.05
+    };
     grp.position.set(STAND.x, STAND.floor, STAND.z);
+    // 場景碰撞只睇網格同直接父層。展示蓮花同方燈係巢狀，逐件標成行得過。
+    grp.traverse((o) => { o.userData.noCollide = true; });
     scene.add(grp);
     standRoot = grp;
     bindStandTap();
     return grp;
   }
+  function shapeFromStandHit(obj) {
+    for (let q = obj; q; q = q.parent) {
+      if (q.userData && (q.userData.standShape === 'lotus' || q.userData.standShape === 'square')) {
+        return q.userData.standShape;
+      }
+      if (q === standRoot) break;
+    }
+    return null;
+  }
   function tapHitsStand(cx, cy) {
-    if (!standRoot || !window.__S || !window.__S.cam) return false;
+    if (!standRoot || !window.__S || !window.__S.cam) return null;
     const T = window.__S.THREE;
     const cam = window.__S.cam;
     const cv = (window.__S.renderer && window.__S.renderer.domElement) || document.querySelector('canvas');
-    if (!cv) return false;
+    if (!cv) return null;
     const r = cv.getBoundingClientRect();
     const ndc = new T.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
     cam.updateMatrixWorld();
@@ -283,10 +560,16 @@
     const ray = new T.Raycaster();
     ray.setFromCamera(ndc, cam);
     const hits = ray.intersectObject(standRoot, true);
-    if (!hits.length) return false;
-    // 如果前面有實物擋住（唔計水面、隱形盒），唔算撳中
+    if (!hits.length) return null;
+    let shapeHit = null;
+    let shapeDist = Infinity;
+    for (const h of hits) {
+      const sh = shapeFromStandHit(h.object);
+      if (sh && h.distance < shapeDist) { shapeHit = sh; shapeDist = h.distance; }
+    }
     const first = hits[0].distance;
     const sceneHits = ray.intersectObject(window.__S.scene, true);
+    let blocked = false;
     for (const sh of sceneHits) {
       if (sh.distance >= first - 0.01) break;
       const o = sh.object;
@@ -298,9 +581,14 @@
       if (!m || m.visible === false) continue;
       if (m.transparent && (m.opacity == null ? 1 : m.opacity) < 0.6) continue;
       if (o.isSprite) continue;
-      return false;
+      if (nearStand() && shapeHit && sh.distance > shapeDist - 0.35) continue;
+      blocked = true;
+      break;
     }
-    return true;
+    if (blocked && !shapeHit) return null;
+    if (blocked && shapeHit && !nearStand()) return null;
+    if (shapeHit) return shapeHit;
+    return selectedShape || 'lotus';
   }
   let tapBound = false;
   function bindStandTap() {
@@ -316,14 +604,15 @@
       const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y);
       const dt = performance.now() - down.t;
       down = null;
-      if (moved > 14 || dt > 700) return; // 拖動轉鏡頭唔算撳
+      if (moved > 14 || dt > 700) return;
       const tg = e.target;
       if (tg && tg.closest && tg.closest('button, input, #qsWishPanel, a, #xpJoy')) return;
       const panel = document.getElementById('qsWishPanel');
       if (panel && panel.classList.contains('on')) return;
-      if (!tapHitsStand(e.clientX, e.clientY)) return;
+      const shape = tapHitsStand(e.clientX, e.clientY);
+      if (!shape) return;
       standTaps++;
-      openWishPanel();
+      openWishPanel(shape);
     }, true);
   }
 
@@ -508,19 +797,10 @@
       return this._boot;
     },
     _spawnPos() {
-      const boats = window.__river && window.__river.boats;
-      let x = 42.5, z = -8.5, fromBoat = false;
-      if (boats && boats[0]) {
-        x = boats[0].position.x + 2.2 + Math.random() * 1.5;
-        z = boats[0].position.z + 1.5 + Math.random() * 2.0;
-        fromBoat = true;
-      } else {
-        x = 42 + Math.random() * 4;
-        z = -9 + Math.random() * 3;
-      }
-      x += (Math.random() - 0.5) * 1.2;
-      z += (Math.random() - 0.5) * 1.2;
-      return { x, z, fromBoat };
+      // 由碼頭出發，之後向南（+Z）飄
+      const x = STAND.x + 1.2 + (Math.random() - 0.5) * 1.4;
+      const z = -14.2 + (Math.random() - 0.5) * 0.8;
+      return { x, z, fromBoat: false };
     },
     release(text, opts) {
       if (!this.ready) return null;
@@ -529,7 +809,7 @@
       const forceShape = opts && opts.shape;
       const shape = forceShape === 'lotus' || forceShape === 'square'
         ? forceShape
-        : ((this._shapeIdx++ % 2 === 0) ? 'lotus' : 'square');
+        : (selectedShape === 'square' ? 'square' : 'lotus');
       const grp = new T.Group();
       const WW = shape === 'square' ? 1.25 : 1.55;
 
@@ -932,22 +1212,30 @@
       grp.position.set(pos.x, Y, pos.z);
       const now = performance.now();
       const stay = !!(opts && opts.x != null && opts.z != null);
+      // 南＝+Z（小地圖北在頂／toM／up=(0,0,-1)）。由碼頭向南飄到 SOUTH_END_Z 後淡出。
+      const SOUTH_END_Z = 10.0;
+      const southSpeed = stay ? 0 : (0.42 + Math.random() * 0.12); // 單位／秒
+      const travelZ = Math.max(2, SOUTH_END_Z - pos.z);
+      const travelMs = stay ? LIFE_MS : (travelZ / southSpeed) * 1000;
+      const life = stay ? LIFE_MS : travelMs + 4500;
       grp.userData = {
         text: String(text || '').trim().slice(0, 12),
         shape,
         born: now,
-        life: LIFE_MS,
+        life,
         phase: Math.random() * 6.28,
-        vx: 0.15 + Math.random() * 0.12,
-        vz: -0.55 - Math.random() * 0.35,
-        spreadMs: (8000 + Math.random() * 2000) * SPREAD_SLOW,
+        south: true,
+        southSpeed,
+        southEndZ: SOUTH_END_Z,
         px: 0,
         pz: 0,
         x0: pos.x,
         z0: pos.z,
-        // 指定座標釋放：停喺原位，唔走散佈槽
-        spreadX: stay ? pos.x : undefined,
-        spreadZ: stay ? pos.z : undefined,
+        // 指定座標釋放：停喺原位
+        stay: stay,
+        spreadX: stay ? pos.x : pos.x + (Math.random() - 0.5) * 2.5,
+        spreadZ: stay ? pos.z : SOUTH_END_Z,
+        spreadMs: stay ? 1 : travelMs,
         slot: stay ? -1 : undefined,
         WW,
         yaw0,
@@ -957,8 +1245,8 @@
       };
       this.root.add(grp);
       this.items.push(grp);
-      this._layoutSpread();
-      return { n: this.items.length, text: grp.userData.text, shape, fromBoat: pos.fromBoat, pos: [pos.x, Y, pos.z], wishW: grp.userData.wishW };
+      // 唔再排去預設散佈槽；向南飄。燈互撞同船推開仍由 _physics 處理。
+      return { n: this.items.length, text: grp.userData.text, shape, fromBoat: pos.fromBoat, pos: [pos.x, Y, pos.z], wishW: grp.userData.wishW, southEndZ: SOUTH_END_Z, southSpeed };
     },
 
     _layoutSpread() {
@@ -1038,11 +1326,15 @@
             const qx = Math.abs(dx) - ex, qz = Math.abs(dz) - ez;
             if (qx >= 0 || qz >= 0) continue;
             // 喺船身範圍入面：由最近嗰邊推出
-            const useX = bt.hz >= bt.hx ? true : false; // 船沿 z 行：向左右推開；停泊船沿 x：向前後推開
+            const moored = bt.hz < bt.hx; // 停泊船沿 x 躺
+            const useX = true; // 一律向左右（x）推開
             if (useX) {
               const s = dx >= 0 ? 1 : -1;
               const push = -qx + 0.001;
-              g.position.x += s * push; g.userData.px += s * push;
+              g.position.x += s * push;
+              // 停泊船：只移位置、唔加橫向速度，否則每幀累積嘅 px 會將水燈彈去好遠。
+              // 沿 z 行嘅船：保留原本「推向旁邊」嘅橫向速度。
+              if (!moored) g.userData.px += s * push;
             } else {
               const s = dz >= 0 ? 1 : -1;
               const push = -qz + 0.001;
@@ -1064,13 +1356,20 @@
         const u = g.userData;
         const age = now - u.born;
         const t = age / 1000;
-        const span = u.spreadMs || 8000;
-        const k = Math.min(1, age / span);
-        const e = k * k * (3 - 2 * k);
-        const tx = (u.spreadX == null ? u.x0 : u.spreadX);
-        const tz = (u.spreadZ == null ? u.z0 : u.spreadZ);
-        g.position.x = u.x0 + (tx - u.x0) * e + Math.sin(t * 0.7 + u.phase) * 0.18;
-        g.position.z = u.z0 + (tz - u.z0) * e + Math.cos(t * 0.55 + u.phase) * 0.12;
+        if (u.stay) {
+          g.position.x = u.x0 + Math.sin(t * 0.7 + u.phase) * 0.05;
+          g.position.z = u.z0 + Math.cos(t * 0.55 + u.phase) * 0.04;
+        } else {
+          // 向南（+Z）勻速飄；船推開之後以而家位置做新基準，唔好拉返去舊軌
+          const spd = u.southSpeed || 0.45;
+          const bobX = Math.sin(t * 0.7 + u.phase) * 0.18;
+          const bobZ = Math.cos(t * 0.55 + u.phase) * 0.12;
+          g.position.x = u.x0 + bobX;
+          g.position.z = u.z0 + spd * t + bobZ;
+          if (u.southEndZ != null && g.position.z > u.southEndZ) {
+            g.position.z = u.southEndZ + Math.min(1.2, g.position.z - u.southEndZ) * 0.15 + bobZ * 0.3;
+          }
+        }
         g.position.y = Y + 0.012 * Math.sin(t * 1.5 + u.phase);
         if (u.pivot && cam) {
           // 側視蓮花面向鏡頭，先睇到蓮花輪廓；底座同厚度令佢坐喺水面
@@ -1080,6 +1379,11 @@
         }
         let opacity = 1;
         if (age > u.life - 4000) opacity = Math.max(0, (u.life - age) / 4000);
+        // 接近南邊盡頭再淡出（雙重保險）
+        if (!u.stay && u.southEndZ != null && g.position.z > u.southEndZ - 2.5) {
+          const southFade = Math.max(0, (u.southEndZ + 0.5 - g.position.z) / 3.0);
+          opacity = Math.min(opacity, southFade);
+        }
         // 唔再因鏡頭移近／離屏提早淡走，避免驗證截圖時空水
         if (u.spr && u.spr.material) u.spr.material.opacity = opacity;
         if (u.sh && u.sh.material) u.sh.material.opacity = 0.45 * opacity;
@@ -1121,6 +1425,16 @@
       }
       this.items = keep;
       this._physics(dt);
+      for (const g of this.items) {
+        const u = g.userData;
+        if (!u || u.stay || !u.south) continue;
+        const tSec = (now - u.born) / 1000;
+        const spd = u.southSpeed || 0.45;
+        const bobX = Math.sin(tSec * 0.7 + u.phase) * 0.18;
+        const bobZ = Math.cos(tSec * 0.55 + u.phase) * 0.12;
+        u.x0 = g.position.x - bobX;
+        u.z0 = g.position.z - spd * tSec - bobZ;
+      }
     },
     async previewCount(n, opts) {
       await this.init();
@@ -1188,7 +1502,9 @@
         atDock: atDock(),
         nearStand: nearStand(),
         standTaps,
-        stand: standRoot ? { x: STAND.x, z: STAND.z, near: STAND.near, count: window.__S.scene.children.filter(o => o.name === 'wishLanternStand').length } : null,
+        stand: standRoot ? { x: STAND.x, z: STAND.z, near: STAND.near, count: window.__S.scene.children.filter(o => o.name === 'wishLanternStand').length, dims: standRoot.userData.dims || null, hasLotus3D: !!standRoot.getObjectByName('standLotus3D'), hasSquare3D: !!standRoot.getObjectByName('standSquare3D') } : null,
+        selectedShape,
+        southAxis: { north: '-Z', south: '+Z', evidence: 'minimap 北 at top; toM maps smaller z to canvas top; mcam.up=(0,0,-1)' },
         btnDisplay: (() => { const b = document.getElementById('qsWishBtn'); return b ? getComputedStyle(b).display : 'missing'; })(),
         panelOn: (() => { const p = document.getElementById('qsWishPanel'); return !!(p && p.classList.contains('on')); })(),
         player: window.__xp && window.__xp.S ? { on: !!window.__xp.S.on, x: +window.__xp.S.x.toFixed(2), z: +window.__xp.S.z.toFixed(2) } : null,
@@ -1199,6 +1515,12 @@
     }
   };
 
+  api.openWishPanel = openWishPanel;
+  api.tapHitsStand = tapHitsStand;
+  api.getSelectedShape = () => selectedShape;
+  api.setSelectedShape = (s) => { if (s === 'lotus' || s === 'square') selectedShape = s; syncWishPickUI(); return selectedShape; };
+  api.nearStand = nearStand;
+  api.getStand = () => standRoot;
   window.__wishLantern = api;
   if (window.__S && window.__ready) api.init().catch(e => console.warn('wish init', e));
   else {
