@@ -749,7 +749,7 @@ for(var k in (window.__SC||{}))window.__scReady(k);})();
     if (src.indexOf("qs-wish-boot") !== -1) return src;
     var base = siteBase();
     var boot = '<script id="qs-wish-boot">window.__WISH_ASSET_BASE=' + JSON.stringify(base) + ';</' + 'script>'
-      + '<script src="' + base + 'wish-lantern.js"></' + 'script>';
+      + '<script src="' + base + 'wish-lantern.js?v=lotus-nobtn-20261213"></' + 'script>';
     var i = src.lastIndexOf("</body>");
     return i < 0 ? src + boot : src.slice(0, i) + boot + src.slice(i);
   };
