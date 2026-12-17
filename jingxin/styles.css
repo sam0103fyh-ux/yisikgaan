@@ -1,0 +1,213 @@
+/* 靜心小屋 — 所有樣式只限 #jingxinHost 入面，唔影響首頁 */
+#jingxinHost{
+  --bg:#F6F0E6;
+  --paper:#FFF9F1;
+  --card:#FFFCF8;
+  --ink:#4E4036;
+  --muted:#9A8878;
+  --line:#EFE4D6;
+  --green:#8FBF9A;
+  --green-soft:#C9E4CF;
+  --shadow:0 6px 18px rgba(120,90,60,.07);
+  --nav-h:70px;
+  --safe-b:env(safe-area-inset-bottom,0px);
+  position:fixed;inset:0;z-index:90;display:none;background:#1b1620;
+  color:var(--ink);font-size:17px;line-height:1.5;text-align:left;
+  font-family:system-ui,-apple-system,"PingFang HK","Noto Sans CJK TC",sans-serif;
+}
+#jingxinHost.open{display:block}
+#jingxinHost *,#jingxinHost *::before,#jingxinHost *::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+#jingxinHost #jingxinApp{height:100%}
+#jingxinHost .app{position:relative;height:100%;max-width:430px;margin:0 auto;display:flex;flex-direction:column;background:linear-gradient(180deg,#FBF5EC 0%,#F6EEE3 100%);box-shadow:0 0 40px #0008;overflow:hidden}
+#jingxinHost .page{flex:1;min-height:0;overflow:auto;padding:4px 16px calc(var(--nav-h) + var(--safe-b) + 22px)}
+#jingxinHost .page.hidden{display:none}
+
+/* 返首頁：自己一行，唔遮日期、標題、天氣 */
+#jingxinHost .jx-backbar{flex:0 0 auto;display:flex;padding:calc(6px + env(safe-area-inset-top)) 16px 2px}
+#jingxinHost .jx-backbar .jx-close{position:static;border:0;border-radius:999px;padding:5px 13px;min-height:32px;background:#EFE4D6;color:#5A4838;font:700 15px system-ui,-apple-system,"PingFang HK",sans-serif;cursor:pointer}
+
+/* 頂部：日期左、天氣卡右 */
+#jingxinHost .toprow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 2px 8px}
+#jingxinHost .top-left{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}
+#jingxinHost .top-left .jx-close{position:static;border:0;border-radius:999px;padding:5px 11px;min-height:32px;background:#EFE4D6;color:#5A4838;font:700 15px system-ui,-apple-system,"PingFang HK",sans-serif;cursor:pointer}
+#jingxinHost .date{color:#8C7A69;font-size:15px;letter-spacing:.04em}
+#jingxinHost .date::before{content:"🍃";font-size:13px;margin-right:5px;opacity:.8}
+#jingxinHost .wx{display:flex;align-items:center;gap:8px;min-width:118px;max-width:190px;background:linear-gradient(160deg,#E6F1F7,#F6FBFD);border:1px solid #D8E8F0;border-radius:18px;padding:8px 12px;box-shadow:var(--shadow);cursor:pointer;text-align:left;color:var(--ink);font-family:inherit}
+#jingxinHost .wx .icon{font-size:24px;line-height:1}
+#jingxinHost .wx .place{font-size:13px;color:#6F7F88;line-height:1.2}
+#jingxinHost .wx .temp{font-size:22px;font-weight:700;line-height:1.15;color:#4A3F36}
+#jingxinHost .wx.need{background:#FFF6EC;border-color:#F0DFC8}
+#jingxinHost .wx.need .temp{font-size:14px;font-weight:600;color:#8A6A4A}
+#jingxinHost .wx.need .place{font-size:12px}
+
+#jingxinHost .greet{margin:0 2px 6px}
+#jingxinHost .greet h1,#jingxinHost h1{margin:0;font-size:27px;font-weight:700;letter-spacing:.06em;color:#4A3A2E;line-height:1.25}
+#jingxinHost .greet .soft{margin:4px 0 0;color:#A0786E;font-size:15px}
+#jingxinHost .soft-heart{color:#E8A0A0}
+#jingxinHost .topbar{margin:6px 2px 14px}
+#jingxinHost .topbar .date{margin-bottom:2px}
+
+/* 小屋大圖 */
+#jingxinHost .cabin-wrap{position:relative;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px rgba(120,90,60,.12);background:#EADFC8;aspect-ratio:2.2/1;margin:0 0 8px;border:0}
+#jingxinHost .cabin-wrap img{width:100%;height:100%;object-fit:cover;object-position:center 58%;display:block;aspect-ratio:auto;filter:none}
+#jingxinHost .cabin-heart{position:absolute;left:46%;top:46%;font-size:30px;opacity:0;pointer-events:none;transform:translate(-50%,0) scale(.6)}
+#jingxinHost .cabin-heart.show{animation:jxHeartPop 1.4s ease forwards}
+@keyframes jxHeartPop{
+  0%{opacity:0;transform:translate(-50%,10px) scale(.5)}
+  25%{opacity:1;transform:translate(-50%,-8px) scale(1.15)}
+  70%{opacity:1;transform:translate(-50%,-28px) scale(1)}
+  100%{opacity:0;transform:translate(-50%,-48px) scale(.85)}
+}
+#jingxinHost .lantern-badge{position:absolute;right:12px;bottom:12px;background:rgba(255,252,250,.92);border-radius:999px;padding:6px 12px;font-size:14px;box-shadow:var(--shadow);display:none}
+#jingxinHost .lantern-badge.on{display:inline-flex;align-items:center;gap:6px}
+
+/* 小屋入面嘅卡：蓋過首頁 .card 樣式 */
+#jingxinHost .card{all:unset;display:block;box-sizing:border-box;width:auto;max-width:none;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 14px;box-shadow:var(--shadow);margin:0 0 10px;color:var(--ink);font-family:inherit;cursor:default;overflow:visible}
+#jingxinHost .card h2{margin:0 0 10px;font-size:18px;font-weight:700;color:#4E4036;letter-spacing:.03em}
+
+/* 心情卡 */
+#jingxinHost .mood-card{padding:12px 8px 10px}
+#jingxinHost .mood-card h2{margin:0 6px 8px}
+#jingxinHost .moods{display:flex;justify-content:space-between;gap:2px}
+#jingxinHost .mood{all:unset;box-sizing:border-box;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;padding:6px 0 2px;font-family:inherit;color:var(--ink)}
+#jingxinHost .mood .face{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;transition:transform .2s,box-shadow .2s;border:2px solid transparent}
+#jingxinHost .mood .face svg{width:70%;height:70%;display:block;overflow:visible}
+#jingxinHost .mood .lab{font-size:13px;color:#7A6A5C;text-align:center;line-height:1.2;white-space:nowrap}
+#jingxinHost .mood.sel .face{transform:scale(1.14);box-shadow:0 0 0 4px #fff,0 0 18px 4px rgba(243,198,106,.7);border-color:#fff}
+#jingxinHost .mood.sel .lab{color:#4A3F36;font-weight:700}
+#jingxinHost .mood:focus-visible .face{box-shadow:0 0 0 3px #C9A66B}
+#jingxinHost .mood[data-m="calm"] .face{background:#DCEFE0}
+#jingxinHost .mood[data-m="happy"] .face{background:#FBE3D2}
+#jingxinHost .mood[data-m="tired"] .face{background:#E7DDF4}
+#jingxinHost .mood[data-m="home"] .face{background:#DCEBF7}
+#jingxinHost .mood[data-m="low"] .face{background:#F9DEE4}
+#jingxinHost .mood[data-m="inspire"] .face{background:#FBF0CC}
+@media (min-width:400px){#jingxinHost .mood .face{width:60px;height:60px}}
+@media (max-width:359px){#jingxinHost .mood .face{width:46px;height:46px}#jingxinHost .mood .lab{font-size:12px}}
+
+/* 一句 + 儲存 */
+#jingxinHost .note-card{padding:10px 12px}
+#jingxinHost .note-row{display:flex;align-items:center;gap:10px}
+#jingxinHost .note-cat{flex:0 0 auto;display:flex;width:40px;height:40px}
+#jingxinHost .note-wrap{flex:1 1 auto;min-width:0}
+#jingxinHost .note-wrap input,#jingxinHost .edit-note{display:block;width:100%;height:48px;border-radius:14px;border:1.5px solid #EADFD1;background:#FFFDFB;padding:0 12px;font-size:16px;font-family:inherit;color:var(--ink);outline:none;margin:0}
+#jingxinHost .note-wrap input::placeholder{color:#B3A293}
+#jingxinHost .note-wrap input:focus,#jingxinHost .edit-note:focus{border-color:#B9D8C8}
+#jingxinHost button.btn{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:10px 18px;font:700 16px system-ui,-apple-system,"PingFang HK",sans-serif;cursor:pointer;text-align:center;min-height:44px}
+#jingxinHost button.btn.btn-soft{background:linear-gradient(180deg,#BFE0C8,#A6D2B3);color:#234A2E}
+#jingxinHost button.btn.btn-ghost{background:#F0E8DC;color:#4A3F36}
+#jingxinHost button.btn.btn-danger{background:#F8E0E0;color:#8A3A3A}
+#jingxinHost button.btn:active{transform:scale(.98)}
+#jingxinHost button.btn.btn-save{flex:0 0 auto;height:48px;min-width:78px;padding:0 16px;font-size:17px;white-space:nowrap}
+#jingxinHost .note-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 2px 0}
+#jingxinHost .quest-hint{font-size:13px;color:#A08C7A}
+#jingxinHost .skip-link{all:unset;cursor:pointer;font:500 14px system-ui,-apple-system,"PingFang HK",sans-serif;color:#A08C7A;padding:4px 8px;text-decoration:underline;text-underline-offset:3px}
+
+/* 月曆 + 光之碎片 並排 */
+#jingxinHost .duo{display:grid;grid-template-columns:1fr 1.08fr;gap:10px;margin:0 0 12px;align-items:stretch}
+#jingxinHost .duo .card{margin:0;padding:10px 10px;min-width:0}
+#jingxinHost .mini-cal-head{text-align:center;font-weight:700;font-size:15px;color:#5A4838;margin-bottom:6px}
+#jingxinHost .mini-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;text-align:center;font-size:12px;color:#5E5044}
+#jingxinHost .mini-grid .dow{color:#A8988A;font-size:11px;padding:2px 0}
+#jingxinHost .mini-grid .d{position:relative;height:19px;display:flex;align-items:center;justify-content:center;border-radius:50%}
+#jingxinHost .mini-grid .d.today{background:#F6C9CE;color:#7A3E48;font-weight:700}
+#jingxinHost .mini-grid .d i{position:absolute;bottom:0;width:4px;height:4px;border-radius:50%}
+#jingxinHost .mini-grid .d.logged:not(.today){font-weight:700}
+#jingxinHost .orb-head{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:8px}
+#jingxinHost .orb-title{font-weight:700;font-size:15px;color:#4E5A78}
+#jingxinHost .count{font-size:14px;color:#7C86A0;white-space:nowrap}
+#jingxinHost .orb-card{background:linear-gradient(160deg,#EEF0FB,#F6F1FB)}
+#jingxinHost .orbs{display:flex;align-items:center;gap:10px}
+#jingxinHost .orbs .bar{flex:1;height:10px;background:#E4E1EE;border-radius:999px;overflow:hidden}
+#jingxinHost .orbs .fill{height:100%;background:linear-gradient(90deg,#F6C9B8,#F3E0A8,#B9D8C8);width:0%;transition:width .5s ease;border-radius:999px}
+#jingxinHost .orb-bottom{display:flex;align-items:center;gap:6px;margin-top:10px}
+#jingxinHost .orb-note{margin:0;flex:1;font-size:13px;line-height:1.45;color:#6E6886}
+#jingxinHost .lantern{flex:0 0 auto;opacity:.55;filter:grayscale(.4)}
+#jingxinHost .lantern.lit{opacity:1;filter:drop-shadow(0 0 8px rgba(243,198,106,.9))}
+#jingxinHost .orb-hint{margin:6px 0 0;font-size:12px;color:#8C86A0;line-height:1.4}
+#jingxinHost .orb-row{display:flex;gap:7px;margin-top:12px;flex-wrap:wrap}
+#jingxinHost .orb-dot{width:16px;height:16px;border-radius:50%;background:#E8DDD0;box-shadow:inset 0 0 0 2px #D8CBB8}
+#jingxinHost .orb-dot.lit{background:radial-gradient(circle at 35% 35%,#FFF6C8,#F3C66A);box-shadow:0 0 10px rgba(243,198,106,.55)}
+
+/* 溫暖提醒 */
+#jingxinHost .reminder{display:none;align-items:center;gap:12px;background:linear-gradient(135deg,#FFF3DE,#FDEBD2);border-color:#F3DFC2;padding:14px}
+#jingxinHost .reminder.show{display:flex}
+#jingxinHost .rem-ico{flex:0 0 auto;width:46px;height:46px;border-radius:50%;background:#FFF9F0;display:grid;place-items:center;font-size:24px}
+#jingxinHost .rem-body{flex:1;min-width:0}
+#jingxinHost .reminder .label{font-size:14px;font-weight:700;color:#B07A5A;margin-bottom:2px}
+#jingxinHost .reminder .line{font-size:17px;font-weight:600;color:#4E4036;line-height:1.45}
+#jingxinHost .rem-sub{font-size:13px;color:#A08870;margin-top:3px}
+
+/* 紀錄 */
+#jingxinHost .summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+#jingxinHost .summary .stat{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;text-align:center;box-shadow:var(--shadow)}
+#jingxinHost .summary .num{font-size:26px;font-weight:700}
+#jingxinHost .summary .lbl{font-size:14px;color:var(--muted)}
+#jingxinHost .cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:17px}
+#jingxinHost .cal-head button{all:unset;box-sizing:border-box;background:#F0E8DC;border-radius:12px;width:40px;height:40px;font-size:20px;cursor:pointer;text-align:center;line-height:40px;color:var(--ink)}
+#jingxinHost .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:15px}
+#jingxinHost .cal-grid .dow{color:var(--muted);padding:4px 0}
+#jingxinHost .cal-day{all:unset;box-sizing:border-box;aspect-ratio:1;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;font-family:inherit;color:var(--ink);cursor:pointer;font-size:15px}
+#jingxinHost .cal-day.muted{opacity:.35}
+#jingxinHost .cal-day.today{background:#FFF1D8;font-weight:700}
+#jingxinHost .cal-day .dot,#jingxinHost .mini-grid .d i{background:#C0B0A0}
+#jingxinHost .cal-day .dot{width:7px;height:7px;border-radius:50%;margin-top:2px}
+#jingxinHost .dot.calm,#jingxinHost i.calm{background:#7FB892}
+#jingxinHost .dot.happy,#jingxinHost i.happy{background:#E8A06A}
+#jingxinHost .dot.tired,#jingxinHost i.tired{background:#A58BC8}
+#jingxinHost .dot.home,#jingxinHost i.home{background:#7BA7C9}
+#jingxinHost .dot.low,#jingxinHost i.low{background:#D67A8F}
+#jingxinHost .dot.inspire,#jingxinHost i.inspire{background:#D4B84A}
+
+#jingxinHost .chart-wrap{width:100%;margin:6px 0 4px}
+#jingxinHost .chart-wrap svg{display:block;width:100%;height:auto;overflow:visible}
+#jingxinHost .chart-hint{font-size:14px;color:var(--muted);min-height:1.4em}
+
+#jingxinHost .list-item{display:flex;flex-direction:column;gap:6px;padding:14px 0;border-bottom:1px solid var(--line)}
+#jingxinHost .list-item:last-child{border-bottom:0}
+#jingxinHost .list-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#jingxinHost .list-mood{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+#jingxinHost .list-date{color:var(--muted);font-size:15px}
+#jingxinHost .list-note{font-size:16px}
+#jingxinHost .list-actions{display:flex;gap:8px}
+#jingxinHost .list-actions button{font-size:15px;padding:8px 16px;min-height:40px}
+#jingxinHost .gentle{background:#FFF6EC;border:1px solid #F0DFC8;border-radius:18px;padding:14px;margin-bottom:12px;font-size:15px;color:#7A5A40;display:none}
+#jingxinHost .gentle.show{display:block}
+#jingxinHost .lantern-status{font-size:17px;margin:0 0 10px}
+#jingxinHost .about{margin:0;color:var(--muted)}
+
+/* 支援 */
+#jingxinHost .support-intro{margin:0 0 12px;color:var(--muted);font-size:15px}
+#jingxinHost .tabs{display:flex;gap:8px;margin-bottom:12px}
+#jingxinHost .tabs button{all:unset;box-sizing:border-box;flex:1;text-align:center;border-radius:999px;padding:10px 8px;background:#F0E8DC;color:#8A7B6C;font:700 16px system-ui,-apple-system,"PingFang HK",sans-serif;cursor:pointer}
+#jingxinHost .tabs button.on{background:#4A3F36;color:#FFF9F1}
+#jingxinHost .helpline{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 0;border-bottom:1px solid var(--line)}
+#jingxinHost .helpline:last-child{border-bottom:0}
+#jingxinHost .helpline .name{font-weight:700;font-size:17px}
+#jingxinHost .helpline .meta{font-size:14px;color:var(--muted);margin-top:2px}
+#jingxinHost .helpline a{display:inline-flex;align-items:center;justify-content:center;min-width:80px;min-height:42px;padding:8px 12px;border-radius:999px;background:var(--green-soft);color:#2F5538;text-decoration:none;font-weight:700;font-size:15px}
+#jingxinHost .support-pane{display:none}
+#jingxinHost .support-pane.on{display:block}
+
+/* 底部導覽 */
+#jingxinHost .nav{position:absolute;left:0;right:0;bottom:0;height:calc(var(--nav-h) + var(--safe-b));padding-bottom:var(--safe-b);background:rgba(255,252,250,.95);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);z-index:10}
+#jingxinHost .nav button{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:500 13px system-ui,-apple-system,"PingFang HK",sans-serif;color:#9A8878;cursor:pointer;text-align:center}
+#jingxinHost .nav button.on{color:#B5657A;font-weight:700}
+#jingxinHost .nav .ico{font-size:22px;line-height:1.1}
+
+/* 改一句 */
+#jingxinHost .modal-mask{position:absolute;inset:0;background:rgba(50,40,30,.35);z-index:30;display:none;align-items:flex-end;justify-content:center}
+#jingxinHost .modal-mask.open{display:flex}
+#jingxinHost .modal{width:100%;background:var(--paper);border-radius:24px 24px 0 0;padding:18px 14px calc(18px + var(--safe-b))}
+#jingxinHost .modal h3{margin:0 0 12px;font-size:19px;text-align:center}
+#jingxinHost .edit-wrap{margin-top:10px}
+#jingxinHost .sheet-actions{display:flex;gap:10px;margin-top:12px}
+#jingxinHost .sheet-actions .btn{flex:1}
+#jingxinHost .toast{position:absolute;left:50%;bottom:calc(var(--nav-h) + 24px);transform:translateX(-50%) translateY(20px);background:#4A3F36;color:#FFF9F1;padding:10px 16px;border-radius:999px;opacity:0;transition:.25s;z-index:40;font-size:15px;pointer-events:none;white-space:nowrap}
+#jingxinHost .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#jingxinHost .empty{text-align:center;color:var(--muted);padding:24px 8px}
+
+/* 首頁：小屋打開時收起首頁內容同語言掣 */
+body.jingxin-open{overflow:hidden}
+body.jingxin-open #pick{visibility:hidden}
+body.jingxin-open #langsw{display:none}
