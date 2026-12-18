@@ -1031,7 +1031,7 @@ body.jingxin-open #langsw{display:none}
   if(cards && !cards.__jingxinPatched){
     cards.__jingxinPatched=true;
     cards.addEventListener('click', function(e){
-      var b=e.target.closest('.card-jingxin');
+      var b=e.target.closest('#cardJingxin');
       if(!b||b.disabled)return;
       e.stopImmediatePropagation();
       e.preventDefault();
