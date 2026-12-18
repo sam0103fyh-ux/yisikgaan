@@ -786,17 +786,24 @@ for(var k in (window.__SC||{}))window.__scReady(k);})();
           <div class="moods" id="moodRow"></div>
         </section>
         <section class="card note-card">
+          <span class="unsaved-badge" id="unsavedBadge" hidden>未儲存</span>
           <div class="note-row">
             <span class="note-cat" aria-hidden="true"><svg viewBox="0 0 40 40" width="40" height="40"><path d="M8 15 L9 6 L16 11 Q20 9.5 24 11 L31 6 L32 15 Q35 20 34 25 Q32 33 20 33 Q8 33 6 25 Q5 20 8 15Z" fill="#FBEFE3" stroke="#C9A58C" stroke-width="1.6" stroke-linejoin="round"/><path d="M11 8.5 L12 13" stroke="#F3C6C6" stroke-width="2" stroke-linecap="round"/><path d="M29 8.5 L28 13" stroke="#F3C6C6" stroke-width="2" stroke-linecap="round"/><circle cx="15" cy="21" r="1.6" fill="#6B5647"/><circle cx="25" cy="21" r="1.6" fill="#6B5647"/><path d="M18.6 24.5 Q20 26.2 21.4 24.5" fill="none" stroke="#6B5647" stroke-width="1.3" stroke-linecap="round"/><circle cx="11.5" cy="24.5" r="1.8" fill="#F6CFCF"/><circle cx="28.5" cy="24.5" r="1.8" fill="#F6CFCF"/></svg></span>
             <div class="note-wrap"><input id="noteInput" type="text" maxlength="120" placeholder="一句就夠，寫畀自己" aria-label="今日一句"></div>
             <button type="button" class="btn btn-soft btn-save" id="btnSave">儲存</button>
           </div>
-          <div class="note-foot"><span class="quest-hint" id="questHint">隨時可以記低心情同一句</span><button type="button" class="skip-link" id="btnSkip">跳過</button></div>
+          <div class="note-foot"><span class="quest-hint" id="questHint">隨時可以記低心情同一句</span><button type="button" class="skip-link" id="btnSkip">唔記住</button></div>
         </section>
         <div class="duo">
-          <section class="card mini-cal" aria-label="今個月月曆">
-            <div class="mini-cal-head"><span id="homeCalTitle">—</span></div>
-            <div class="mini-grid" id="homeCalGrid"></div>
+          <section class="card jx-cal" id="homeCalCard" aria-label="月曆">
+            <div class="cal-head">
+              <button type="button" class="cal-prev" aria-label="上一個月">‹</button>
+              <strong class="cal-title">—</strong>
+              <button type="button" class="cal-next" aria-label="下一個月">›</button>
+            </div>
+            <button type="button" class="cal-today-btn" hidden>返回今個月</button>
+            <div class="cal-grid"></div>
+            <div class="cal-detail" aria-live="polite">撳一個日子，睇吓嗰日嘅心情。</div>
           </section>
           <section class="card orb-card" aria-label="收集光之碎片">
             <div class="orb-head"><span class="orb-title">收集光之碎片</span><span class="count" id="orbCount">0／20</span></div>
@@ -826,19 +833,21 @@ for(var k in (window.__SC||{}))window.__scReady(k);})();
         </div>
         <div class="gentle" id="lowNudge">呢幾日心境有啲低落。如果想搵人傾，下面有溫柔嘅支援資源，你想睇先至睇。</div>
         <div class="summary">
-          <div class="stat"><div class="num" id="sumCount">0</div><div class="lbl">今個月記咗</div></div>
+          <div class="stat"><div class="num" id="sumCount">0</div><div class="lbl" id="sumCountLbl">今個月記咗</div></div>
           <div class="stat"><div class="num" id="sumMood">—</div><div class="lbl">最多出現心情</div></div>
         </div>
         <div class="card">
           <div class="cal-head">
-            <button type="button" id="calPrev" aria-label="上月">‹</button>
-            <strong id="calTitle">—</strong>
-            <button type="button" id="calNext" aria-label="下月">›</button>
+            <button type="button" class="cal-prev" aria-label="上一個月">‹</button>
+            <strong class="cal-title">—</strong>
+            <button type="button" class="cal-next" aria-label="下一個月">›</button>
           </div>
-          <div class="cal-grid" id="calGrid"></div>
+          <button type="button" class="cal-today-btn" hidden>返回今個月</button>
+          <div class="cal-grid"></div>
+          <div class="cal-detail" aria-live="polite">撳一個日子，睇吓嗰日嘅心情。</div>
         </div>
         <div class="card">
-          <h2>今個月心情起伏</h2>
+          <h2 id="chartTitle">今個月心情起伏</h2>
           <div class="chart-wrap"><svg id="moodChart" viewBox="0 0 320 170" preserveAspectRatio="xMidYMid meet" role="img" aria-label="今個月心情起伏"></svg></div>
           <div class="chart-hint" id="chartHint">撳圓點可以睇當日一句</div>
         </div>
@@ -907,6 +916,7 @@ for(var k in (window.__SC||{}))window.__scReady(k);})();
     host.classList.add('open');
     host.setAttribute('aria-hidden','false');
     document.body.classList.add('jingxin-open');
+    fitJingxinToVisible();
     try{ if(window.__jingxin&&window.__jingxin.refresh) window.__jingxin.refresh(); }catch(e){}
     try{ history.pushState({jingxin:1},''); }catch(e){}
   }
@@ -918,6 +928,25 @@ for(var k in (window.__SC||{}))window.__scReady(k);})();
     document.body.classList.remove('jingxin-open');
     if(!fromPop){ try{ if(history.state&&history.state.jingxin) history.back(); }catch(e){} }
   }
+  /* 手機瀏覽器若因首頁內容較闊而放大版面，覆層要跟住實際見到嘅畫面，底部導覽先唔會跌出畫面 */
+  function fitJingxinToVisible(){
+    var host=document.getElementById('jingxinHost');
+    var vv=window.visualViewport;
+    if(!host||!vv)return;
+    if(!host.classList.contains('open'))return;
+    host.style.width=vv.width+'px';
+    host.style.height=vv.height+'px';
+    host.style.left=vv.offsetLeft+'px';
+    host.style.top=vv.offsetTop+'px';
+    host.style.right='auto';
+    host.style.bottom='auto';
+  }
+  window.__fitJingxinToVisible=fitJingxinToVisible;
+  if(window.visualViewport){
+    visualViewport.addEventListener('resize', fitJingxinToVisible);
+    visualViewport.addEventListener('scroll', fitJingxinToVisible);
+  }
+  addEventListener('resize', fitJingxinToVisible);
   window.__openJingxin=openJingxin;
   window.__closeJingxin=closeJingxin;
   var closeBtn=document.getElementById('jingxinClose');

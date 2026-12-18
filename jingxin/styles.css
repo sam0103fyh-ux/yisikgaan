@@ -211,3 +211,88 @@
 body.jingxin-open{overflow:hidden}
 body.jingxin-open #pick{visibility:hidden}
 body.jingxin-open #langsw{display:none}
+
+/* ===== 使用問題修正（只限 #jingxinHost） ===== */
+#jingxinHost{--nav-h:72px}
+/* 底部導覽：固定喺畫面底，三格各三分一，撳位至少 64px */
+#jingxinHost .nav{position:absolute;left:0;right:0;bottom:0;height:calc(var(--nav-h) + var(--safe-b));min-height:calc(68px + var(--safe-b));padding:4px 4px var(--safe-b);background:#FFFCF8;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);gap:4px;z-index:20;pointer-events:auto}
+#jingxinHost .nav button{all:unset;box-sizing:border-box;min-height:64px;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:16px;font:600 15px/1.2 system-ui,-apple-system,"PingFang HK",sans-serif;color:#4E4036;cursor:pointer;text-align:center}
+#jingxinHost .nav button.on{background:#F3DDE2;color:#7A2F45;font-weight:700}
+#jingxinHost .nav .ico{font-size:24px;line-height:1.1}
+#jingxinHost .page{padding-bottom:calc(96px + var(--safe-b) + 8px)}
+
+/* 返首頁：正常排喺內容上面，唔浮喺卡上面 */
+#jingxinHost .jx-backbar{position:static;flex:0 0 auto}
+#jingxinHost .jx-backbar .jx-close{min-height:44px;padding:8px 16px;font-size:16px;color:#3E3026;background:#EADCCB}
+
+/* 月曆：首頁同紀錄一樣 */
+#jingxinHost .duo{display:flex;flex-direction:column;gap:10px}
+#jingxinHost .jx-cal{padding:12px 10px}
+#jingxinHost .cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:18px;color:#3E3026}
+#jingxinHost .cal-head button{all:unset;box-sizing:border-box;background:#F0E8DC;border-radius:12px;width:44px;height:44px;min-width:44px;min-height:44px;font-size:24px;cursor:pointer;text-align:center;line-height:44px;color:#3E3026}
+#jingxinHost .cal-head button:disabled{opacity:.35;cursor:default}
+#jingxinHost .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+#jingxinHost .cal-grid .dow{color:#4E4036;font-size:15px;font-weight:600;padding:6px 0}
+#jingxinHost .cal-day{all:unset;box-sizing:border-box;width:100%;min-height:44px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;font:500 16px system-ui,-apple-system,"PingFang HK",sans-serif;color:#3E3026;cursor:pointer;border:2px solid transparent}
+#jingxinHost .cal-day.muted{cursor:default}
+#jingxinHost .cal-day.today{background:#FFF1D8;font-weight:700}
+#jingxinHost .cal-day.selected{border-color:#8A5A3C;background:#F6E3CF;font-weight:700;box-shadow:0 0 0 2px #FFFCF8 inset}
+#jingxinHost .cal-day .dot{width:7px;height:7px;border-radius:50%;margin-top:2px}
+#jingxinHost .cal-detail{margin-top:10px;padding:10px 12px;border-radius:12px;background:#FBF3E8;color:#3E3026;font-size:16px;line-height:1.45;min-height:44px}
+#jingxinHost .cal-today-btn{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;margin:10px auto 0;min-height:44px;padding:8px 20px;border-radius:999px;background:#4E4036;color:#FFF9F1;font:700 16px system-ui,-apple-system,"PingFang HK",sans-serif;cursor:pointer}
+#jingxinHost .cal-today-btn[hidden]{display:none}
+
+/* 空圖表縮短 */
+#jingxinHost .chart-wrap.empty-chart svg{max-height:72px}
+
+/* 未儲存 */
+#jingxinHost .unsaved-badge{flex:0 0 auto;display:inline-flex;align-items:center;min-height:28px;padding:3px 9px;border-radius:999px;background:#F8D7D0;color:#7A2F2F;border:1px solid #E6A99E;font-size:14px;font-weight:700;white-space:nowrap}
+#jingxinHost .unsaved-badge[hidden]{display:none}
+#jingxinHost .note-row{flex-wrap:wrap}
+#jingxinHost .skip-link{min-height:44px;display:inline-flex;align-items:center;padding:6px 10px;font-size:15px;color:#4E4036}
+
+/* 揀中心情：圈同字唔好重疊 */
+#jingxinHost .mood{gap:12px;padding:8px 0 4px}
+#jingxinHost .mood .lab{font-size:14px;color:#4E4036}
+
+/* 可讀性：主要文字至少 16px，次要至少 14px，深啡色 */
+#jingxinHost .date{color:#4E4036;font-size:16px}
+#jingxinHost .wx .place{font-size:14px;color:#3E4A50}
+#jingxinHost .wx.need .temp{font-size:15px;color:#5A4028}
+#jingxinHost .wx.need .place{font-size:14px;color:#4E4036}
+#jingxinHost .wx{min-height:44px}
+#jingxinHost .greet .soft{font-size:16px;color:#6E4A44}
+#jingxinHost .mood-card h2,#jingxinHost .card h2{font-size:18px}
+#jingxinHost .quest-hint{font-size:14px;color:#5A4838}
+#jingxinHost .orb-title{font-size:16px}
+#jingxinHost .count{font-size:15px;color:#3E4660}
+#jingxinHost .orb-note{font-size:15px;color:#45405E}
+#jingxinHost .reminder .label{font-size:15px}
+#jingxinHost .rem-sub{font-size:14px;color:#6A4E38}
+#jingxinHost .summary .lbl{font-size:15px;color:#4E4036}
+#jingxinHost .chart-hint{font-size:15px;color:#4E4036}
+#jingxinHost .list-date{font-size:15px;color:#4E4036}
+#jingxinHost .list-actions button{min-height:44px;font-size:16px}
+#jingxinHost .gentle{font-size:16px}
+#jingxinHost .about{font-size:16px;color:#4E4036}
+#jingxinHost .support-intro{font-size:15px;color:#4E4036}
+#jingxinHost .helpline .meta{font-size:15px;color:#4E4036}
+#jingxinHost .tabs button{min-height:44px;font-size:16px}
+#jingxinHost .helpline a{min-height:44px}
+#jingxinHost .empty{font-size:16px;color:#4E4036}
+#jingxinHost .note-wrap input::placeholder{color:#6B5847}
+#jingxinHost .lantern-badge{font-size:14px}
+
+/* 首頁小屋卡副題：唔好淨係一個「情」字跌落第二行 */
+#cardJingxin .sb{white-space:nowrap}
+/* 修正：儲存保持喺一句輸入旁邊；日期唔好斷行；導覽三格足三分一 */
+#jingxinHost .note-row{flex-wrap:nowrap}
+#jingxinHost .note-wrap{flex:1 1 0}
+#jingxinHost .date{white-space:nowrap}
+#jingxinHost .nav{padding:4px 0 var(--safe-b);gap:0}
+
+#jingxinHost .cal-today-btn{margin:0 auto 8px}
+
+/* 未儲存標籤：放喺一句輸入框上面、靠右（儲存掣上面），唔佔輸入框位置；冇未儲存時唔顯示、唔佔位 */
+#jingxinHost .note-card > .unsaved-badge{display:flex;width:max-content;margin:0 2px 6px auto}
+#jingxinHost .note-card > .unsaved-badge[hidden]{display:none}

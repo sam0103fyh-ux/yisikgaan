@@ -66,6 +66,10 @@
   let editId = null;
   let calCursor = new Date();
   calCursor.setDate(1);
+  let selectedDay = null; // {y, m, day} 兩個日曆共用
+  let draftMood = null; // 揀咗但未儲存
+  let leftWithDraft = false;
+  let currentPage = "home";
   const weekdays = ["日", "一", "二", "三", "四", "五", "六"];
 
   function todayKey(d = new Date()) {
@@ -81,34 +85,138 @@
     return "晚安，返到靜心小屋";
   }
 
-  function renderHomeCalendar() {
-    const grid = $("#homeCalGrid");
-    if (!grid) return;
+  function monthLabel(y, m) {
+    return y + "年" + (m + 1) + "月";
+  }
+  function isCurrentMonth(y, m) {
     const now = new Date();
-    const y = now.getFullYear(), m = now.getMonth();
-    const title = $("#homeCalTitle");
-    if (title) title.textContent = y + "年" + (m + 1) + "月";
-    grid.innerHTML = "";
-    weekdays.forEach((w) => {
-      const d = document.createElement("div");
-      d.className = "dow";
-      d.textContent = w;
-      grid.appendChild(d);
-    });
+    return now.getFullYear() === y && now.getMonth() === m;
+  }
+  function isFutureMonth(y, m) {
+    const now = new Date();
+    return y > now.getFullYear() || (y === now.getFullYear() && m > now.getMonth());
+  }
+  function dayEntries(y, m, day) {
+    const key = y + "-" + String(m + 1).padStart(2, "0") + "-" + String(day).padStart(2, "0");
+    return state.entries.filter((en) => en.date === key).sort((a, b) => b.createdAt - a.createdAt);
+  }
+  function describeDay(y, m, day) {
+    const list = dayEntries(y, m, day);
+    if (!list.length) return "呢日未有紀錄";
+    return list
+      .map((en) => {
+        const mood = moodById(en.mood);
+        return en.date + " · " + (mood ? mood.label : "") + (en.note ? "：「" + en.note + "」" : "（當日未寫一句）");
+      })
+      .join("　");
+  }
+  // 小屋首頁同紀錄頁用同一個日曆：同一個月份、同一個揀中日子、同一套行為
+  function renderCalendars() {
+    const y = calCursor.getFullYear();
+    const m = calCursor.getMonth();
+    const today = new Date();
     const byDay = {};
-    monthEntries(y, m).forEach((e) => {
-      const day = Number(e.date.slice(8, 10));
-      if (!byDay[day]) byDay[day] = e;
+    monthEntries(y, m).forEach((en) => {
+      const day = Number(en.date.slice(8, 10));
+      if (!byDay[day] || en.createdAt > byDay[day].createdAt) byDay[day] = en;
     });
-    for (let i = 0; i < new Date(y, m, 1).getDay(); i++) grid.appendChild(document.createElement("div"));
-    const days = new Date(y, m + 1, 0).getDate();
-    for (let day = 1; day <= days; day++) {
-      const cell = document.createElement("div");
-      const e = byDay[day];
-      cell.className = "d" + (day === now.getDate() ? " today" : "") + (e ? " logged" : "");
-      cell.innerHTML = "<span>" + day + "</span>" + (e ? '<i class="' + e.mood + '"></i>' : "");
-      grid.appendChild(cell);
+    const atCurrent = isCurrentMonth(y, m) || isFutureMonth(y, m);
+    $$(".jx-cal, #page-history .card").forEach(() => {});
+    const cards = $$("#jingxinApp .cal-grid").map((g) => g.parentElement);
+    cards.forEach((card) => {
+      const title = card.querySelector(".cal-title");
+      if (title) title.textContent = monthLabel(y, m);
+      const next = card.querySelector(".cal-next");
+      if (next) {
+        next.disabled = atCurrent;
+        next.setAttribute("aria-disabled", atCurrent ? "true" : "false");
+      }
+      const back = card.querySelector(".cal-today-btn");
+      if (back) back.hidden = isCurrentMonth(y, m);
+      const grid = card.querySelector(".cal-grid");
+      grid.innerHTML = "";
+      weekdays.forEach((w) => {
+        const d = document.createElement("div");
+        d.className = "dow";
+        d.textContent = w;
+        grid.appendChild(d);
+      });
+      const startPad = new Date(y, m, 1).getDay();
+      for (let i = 0; i < startPad; i++) {
+        const cell = document.createElement("div");
+        cell.className = "cal-day muted";
+        cell.setAttribute("aria-hidden", "true");
+        grid.appendChild(cell);
+      }
+      const days = new Date(y, m + 1, 0).getDate();
+      for (let day = 1; day <= days; day++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cal-day";
+        btn.dataset.day = String(day);
+        if (today.getFullYear() === y && today.getMonth() === m && today.getDate() === day) btn.classList.add("today");
+        const sel = selectedDay && selectedDay.y === y && selectedDay.m === m && selectedDay.day === day;
+        if (sel) {
+          btn.classList.add("selected");
+          btn.setAttribute("aria-pressed", "true");
+        }
+        const en = byDay[day];
+        btn.innerHTML = "<span>" + day + "</span>" + (en ? '<span class="dot ' + en.mood + '"></span>' : "");
+        btn.setAttribute("aria-label", monthLabel(y, m) + day + "日" + (en ? "，有紀錄" : ""));
+        btn.addEventListener("click", () => {
+          selectedDay = { y, m, day };
+          const msg = describeDay(y, m, day);
+          renderCalendars();
+          $$("#jingxinApp .cal-detail").forEach((el) => (el.textContent = msg));
+          revealDayDetail(card.querySelector(".cal-detail"));
+          const hint = $("#chartHint");
+          if (hint && dayEntries(y, m, day).length) hint.textContent = msg;
+        });
+        grid.appendChild(btn);
+      }
+      const detail = card.querySelector(".cal-detail");
+      if (detail) {
+        if (selectedDay && selectedDay.y === y && selectedDay.m === m) detail.textContent = describeDay(y, m, selectedDay.day);
+        else detail.textContent = "撳一個日子，睇吓嗰日嘅心情。";
+      }
+    });
+  }
+  // 撳完日子，如果嗰日嘅說明俾底部導覽遮住或者喺畫面外，就捲到見到為止
+  function revealDayDetail(detail) {
+    if (!detail) return;
+    const page = detail.closest(".page");
+    const nav = $(".nav");
+    if (!page || !nav) return;
+    const d = detail.getBoundingClientRect();
+    const n = nav.getBoundingClientRect();
+    const p = page.getBoundingClientRect();
+    if (d.bottom > n.top - 8 || d.top < p.top) {
+      // 只捲小屋入面嗰頁，唔好連帶郁到外層畫面（外層一郁，成個小屋會向下移）
+      const pr = page.getBoundingClientRect();
+      const dr = detail.getBoundingClientRect();
+      const delta = dr.top - pr.top - (page.clientHeight - dr.height) / 2;
+      page.scrollTo({ top: Math.max(0, page.scrollTop + delta), behavior: "smooth" });
     }
+  }
+  function renderHomeCalendar() {
+    renderCalendars();
+  }
+  function shiftMonth(delta) {
+    const next = new Date(calCursor.getFullYear(), calCursor.getMonth() + delta, 1);
+    if (delta > 0 && isFutureMonth(next.getFullYear(), next.getMonth())) return;
+    calCursor = next;
+    selectedDay = null;
+    const hint = $("#chartHint");
+    if (hint) hint.textContent = "撳圓點可以睇當日一句";
+    renderHistory();
+  }
+  function goCurrentMonth() {
+    calCursor = new Date();
+    calCursor.setDate(1);
+    selectedDay = null;
+    const hint = $("#chartHint");
+    if (hint) hint.textContent = "撳圓點可以睇當日一句";
+    renderHistory();
   }
   function toast(msg) {
     const el = $("#toast");
@@ -210,8 +318,16 @@
     }
   }
 
+  function updateUnsaved() {
+    const b = $("#unsavedBadge");
+    if (!b) return;
+    const show = !!draftMood && leftWithDraft && currentPage === "home";
+    b.hidden = !show;
+  }
   function pickMood(id) {
     selectedMood = id;
+    draftMood = id;
+    updateUnsaved();
     renderMoodButtons($("#moodRow"), selectedMood, pickMood);
   }
   function pickEditMood(id) {
@@ -268,6 +384,9 @@
     });
     save(state);
     selectedMood = null;
+    draftMood = null;
+    leftWithDraft = false;
+    updateUnsaved();
     if ($("#noteInput")) $("#noteInput").value = "";
     renderMoodButtons($("#moodRow"), null, pickMood);
     renderHomeCalendar();
@@ -280,10 +399,14 @@
     renderHistory();
   }
   function onSkip() {
+    // 唔記住：清走未儲存嘅心情同句子，唔會寫入紀錄
     selectedMood = null;
+    draftMood = null;
+    leftWithDraft = false;
+    updateUnsaved();
     if ($("#noteInput")) $("#noteInput").value = "";
     renderMoodButtons($("#moodRow"), null, pickMood);
-    toast("今次跳過都得");
+    toast("已清走，冇記住");
   }
 
   function monthEntries(y, m) {
@@ -292,51 +415,7 @@
   }
 
   function renderCalendar() {
-    const y = calCursor.getFullYear();
-    const m = calCursor.getMonth();
-    const title = $("#calTitle");
-    if (title) title.textContent = y + "年" + (m + 1) + "月";
-    const grid = $("#calGrid");
-    if (!grid) return;
-    grid.innerHTML = "";
-    weekdays.forEach((w) => {
-      const d = document.createElement("div");
-      d.className = "dow";
-      d.textContent = w;
-      grid.appendChild(d);
-    });
-    const first = new Date(y, m, 1);
-    const startPad = first.getDay();
-    const daysInMonth = new Date(y, m + 1, 0).getDate();
-    const byDay = {};
-    monthEntries(y, m).forEach((e) => {
-      const day = Number(e.date.slice(8, 10));
-      if (!byDay[day]) byDay[day] = e;
-    });
-    const today = new Date();
-    for (let i = 0; i < startPad; i++) {
-      const cell = document.createElement("div");
-      cell.className = "cal-day muted";
-      grid.appendChild(cell);
-    }
-    for (let day = 1; day <= daysInMonth; day++) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "cal-day";
-      if (today.getFullYear() === y && today.getMonth() === m && today.getDate() === day) btn.classList.add("today");
-      const entry = byDay[day];
-      btn.innerHTML = "<span>" + day + "</span>" + (entry ? '<span class="dot ' + entry.mood + '"></span>' : "");
-      if (entry) {
-        btn.addEventListener("click", () => {
-          const mood = moodById(entry.mood);
-          const hint = $("#chartHint");
-          if (hint)
-            hint.textContent =
-              entry.date + " · " + (mood ? mood.label : "") + (entry.note ? "：「" + entry.note + "」" : "（當日未寫一句）");
-        });
-      }
-      grid.appendChild(btn);
-    }
+    renderCalendars();
   }
 
   function renderChart() {
@@ -358,10 +437,15 @@
     const svg = $("#moodChart");
     if (!svg) return;
     const W = 320, H = 170, pad = 22;
+    const wrap = svg.parentElement;
     if (!points.length) {
-      svg.innerHTML = '<text x="160" y="86" text-anchor="middle" fill="#8A7B6C" font-size="14">呢個月未有心情點</text>';
+      svg.setAttribute("viewBox", "0 0 320 64");
+      if (wrap) wrap.classList.add("empty-chart");
+      svg.innerHTML = '<text x="160" y="40" text-anchor="middle" fill="#5A4838" font-size="16">' + (isCurrentMonth(y, m) ? "呢個月未有心情點" : monthLabel(y, m) + "未有心情點") + "</text>";
       return;
     }
+    svg.setAttribute("viewBox", "0 0 320 170");
+    if (wrap) wrap.classList.remove("empty-chart");
     const xAt = (day) => pad + ((day - 1) / Math.max(1, daysInMonth - 1)) * (W - pad * 2);
     const yAt = (rank) => H - pad - ((rank - 1) / 4) * (H - pad * 2);
     // 單調三次插值：曲線順住點嘅高低走，唔會喺兩點之間沉落去或者彈高
@@ -444,6 +528,13 @@
     });
     const sm = $("#sumMood");
     if (sm) sm.textContent = best ? moodById(best).label : "—";
+    const prefix = isCurrentMonth(y, m) ? "今個月" : monthLabel(y, m);
+    const lbl = $("#sumCountLbl");
+    if (lbl) lbl.textContent = prefix + "記咗";
+    const ct = $("#chartTitle");
+    if (ct) ct.textContent = prefix + "心情起伏";
+    const svg = $("#moodChart");
+    if (svg) svg.setAttribute("aria-label", prefix + "心情起伏");
   }
 
   function lowMoodNudge() {
@@ -549,12 +640,17 @@
   }
 
   function showPage(name) {
+    if (currentPage === "home" && name !== "home" && draftMood) leftWithDraft = true;
+    currentPage = name;
     $$(".page").forEach((p) => p.classList.add("hidden"));
     const pg = $("#page-" + name);
     if (pg) pg.classList.remove("hidden");
     $$(".nav button").forEach((b) => b.classList.toggle("on", b.dataset.page === name));
     if (name === "history") renderHistory();
     if (name === "light") renderOrbs();
+    if (name === "home") renderHomeCalendar();
+    if (pg) pg.scrollTop = 0;
+    updateUnsaved();
   }
 
   async function fetchWeather(lat, lon) {
@@ -644,16 +740,9 @@
     $("#btnSave") && $("#btnSave").addEventListener("click", onSave);
     $("#btnSkip") && $("#btnSkip").addEventListener("click", onSkip);
     $("#wxBtn") && $("#wxBtn").addEventListener("click", requestWeather);
-    $("#calPrev") &&
-      $("#calPrev").addEventListener("click", () => {
-        calCursor.setMonth(calCursor.getMonth() - 1);
-        renderHistory();
-      });
-    $("#calNext") &&
-      $("#calNext").addEventListener("click", () => {
-        calCursor.setMonth(calCursor.getMonth() + 1);
-        renderHistory();
-      });
+    $$(".cal-prev").forEach((b) => b.addEventListener("click", () => shiftMonth(-1)));
+    $$(".cal-next").forEach((b) => b.addEventListener("click", () => shiftMonth(1)));
+    $$(".cal-today-btn").forEach((b) => b.addEventListener("click", () => goCurrentMonth()));
     $$(".tabs button").forEach((b) =>
       b.addEventListener("click", () => {
         $$(".tabs button").forEach((x) => x.classList.remove("on"));
