@@ -1,15 +1,21 @@
 (() => {
   const STORE_KEY = "jingxin-cabin-v1";
   const ORB_GOAL = 20;
-  const MOODS = [
-    { id: "calm", label: "平靜", face: "😌", color: "#7FB892", rank: 4 },
-    { id: "happy", label: "開心", face: "🙂", color: "#E8A06A", rank: 5 },
-    { id: "tired", label: "有啲攰", face: "😮‍💨", color: "#A58BC8", rank: 3 },
-    { id: "home", label: "想家", face: "🏠", color: "#7BA7C9", rank: 2 },
-    { id: "low", label: "低落", face: "😔", color: "#D67A8F", rank: 1 },
-    { id: "inspire", label: "充滿靈感", face: "✨", color: "#D4B84A", rank: 5 },
+  const SIT_KEY = "yisik_quiet_minutes_v1";
+  const UNLOCKS = [
+    { min: 60, label: "解鎖 · 60 分鐘" },
+    { min: 300, label: "解鎖 · 300 分鐘" },
+    { min: 1000, label: "解鎖 · 1000 分鐘" },
   ];
-  // 六個心情跟參考圖：平靜、開心、有點累→有啲攰、想家、低落、充滿靈感→靈感（粵語短稱，方便六格排得落）
+
+  const MOODS = [
+    { id: "calm", label: "平靜", face: "😌", color: "#7FB892", rank: 4, img: "jingxin/assets/moods/calm.png" },
+    { id: "happy", label: "開心", face: "🙂", color: "#E8A06A", rank: 5, img: "jingxin/assets/moods/happy.png" },
+    { id: "tired", label: "有啲攰", face: "😮‍💨", color: "#A58BC8", rank: 3, img: "jingxin/assets/moods/tired.png" },
+    { id: "home", label: "想家", face: "🏠", color: "#7BA7C9", rank: 2, img: "jingxin/assets/moods/home.png" },
+    { id: "low", label: "低落", face: "😔", color: "#D67A8F", rank: 1, img: "jingxin/assets/moods/low.png" },
+    { id: "inspire", label: "充滿靈感", face: "💡", color: "#D4B84A", rank: 5, img: "jingxin/assets/moods/inspire.png" },
+  ];
 
   const REMINDERS = [
     "風暴大雨都會過，天空本質冇變，你都係",
@@ -20,6 +26,43 @@
     "光唔使好刺眼。微微一點，都已經喺度。",
     "你寫畀自己嘅一句，已經係一種溫柔。",
   ];
+
+  const DEFAULT_TODOS = [
+    { id: "t1", text: "飲杯水，伸下個懶腰", mins: 5, icon: "💧" },
+    { id: "t2", text: "出去行下，曬下太陽", mins: 10, icon: "☀️" },
+    { id: "t3", text: "寫低一件令自己開心嘅小事", mins: 0, icon: "📝" },
+  ];
+
+  const NOISES = [
+    { id: "rain", label: "落雨聲", icon: "🌧️", kind: "rain" },
+    { id: "waves", label: "海浪", icon: "🌊", kind: "waves" },
+    { id: "forest", label: "森林", icon: "🌲", kind: "forest" },
+    { id: "night", label: "夜晚", icon: "🌙", kind: "night" },
+  ];
+  const SCENES_SIT = [
+    { id: "haakok", label: "海角禪院" },
+    { id: "thai", label: "泰國寺" },
+    { id: "kamakura", label: "鎌倉大佛" },
+  ];
+  const CUSTOM = {
+    gender: [
+      { id: "girl", label: "女生" },
+      { id: "boy", label: "男生" },
+      { id: "neutral", label: "不指定" },
+    ],
+    cat: [
+      { id: "orange", label: "橙色" },
+      { id: "white", label: "白色" },
+      { id: "tabby", label: "虎斑" },
+      { id: "black", label: "黑色" },
+    ],
+    shirt: [
+      { id: "cream", label: "米色" },
+      { id: "pink", label: "粉色" },
+      { id: "blue", label: "藍色" },
+      { id: "green", label: "綠色" },
+    ],
+  };
 
   const SUPPORT = {
     hk: [
@@ -43,519 +86,461 @@
   const $ = (sel, r = root) => r.querySelector(sel);
   const $$ = (sel, r = root) => [...r.querySelectorAll(sel)];
 
+  let state = load();
+  let selectedMood = null;
+  let editId = null;
+  let calCursor = (() => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() }; })();
+  let noise = { id: "rain", playing: false, elapsed: 0, duration: 900, timer: null, fav: false };
+  let audioCtx = null;
+  let noiseNodes = null;
+
   function load() {
     try {
       const raw = localStorage.getItem(STORE_KEY);
-      if (!raw) return { entries: [], orbs: 0, lantern: false };
+      if (!raw) return blank();
       const data = JSON.parse(raw);
       return {
         entries: Array.isArray(data.entries) ? data.entries : [],
         orbs: Number(data.orbs) || 0,
         lantern: !!data.lantern,
+        todos: Array.isArray(data.todos) ? data.todos : DEFAULT_TODOS.map((t) => ({ ...t, done: false })),
+        settings: {
+          autoPeriod: data.settings?.autoPeriod !== false,
+                    gender: data.settings?.gender || "girl",
+          cat: data.settings?.cat || "orange",
+          shirt: data.settings?.shirt || "cream",
+        },
+        orbDays: data.orbDays || {},
       };
-    } catch {
-      return { entries: [], orbs: 0, lantern: false };
+    } catch (e) {
+      return blank();
     }
   }
-  function save(state) {
+  function blank() {
+    return {
+      entries: [],
+      orbs: 0,
+      lantern: false,
+      todos: DEFAULT_TODOS.map((t) => ({ ...t, done: false })),
+      settings: { autoPeriod: true, gender: "girl", cat: "orange", shirt: "cream" },
+      orbDays: {},
+    };
+  }
+  function save() {
     localStorage.setItem(STORE_KEY, JSON.stringify(state));
   }
 
-  let state = load();
-  let selectedMood = null;
-  let editId = null;
-  let calCursor = new Date();
-  calCursor.setDate(1);
-  let selectedDay = null; // {y, m, day} 兩個日曆共用
-  let draftMood = null; // 揀咗但未儲存
-  let leftWithDraft = false;
-  let currentPage = "home";
-  const weekdays = ["日", "一", "二", "三", "四", "五", "六"];
-
   function todayKey(d = new Date()) {
-    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    return [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
   }
   function formatTopDate(d = new Date()) {
-    return d.getMonth() + 1 + "月" + d.getDate() + "日 星期" + weekdays[d.getDay()];
+    const wk = ["日", "一", "二", "三", "四", "五", "六"][d.getDay()];
+    return `${d.getMonth() + 1}月${d.getDate()}日 星期${wk}`;
   }
-  function greetingTitle() {
-    const h = new Date().getHours();
-    if (h < 11) return "早晨，返到靜心小屋";
-    if (h < 18) return "午安，返到靜心小屋";
-    return "晚安，返到靜心小屋";
+  function formatTime(d = new Date()) {
+    return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+  }
+  function periodLabel(d = new Date()) {
+    const h = d.getHours();
+    if (h >= 6 && h < 11) return { key: "morning", label: "朝早" };
+    if (h >= 11 && h < 17) return { key: "midday", label: "正午" };
+    if (h >= 17 && h < 20) return { key: "dusk", label: "黃昏" };
+    return { key: "night", label: "夜晚" };
+  }
+  function softLineForPeriod(p) {
+    if (p === "morning") return "朝早 · 慢慢嚟都得";
+    if (p === "dusk") return "黃昏 · 慢慢嚟都得";
+    if (p === "night") return "夜晚 · 慢慢嚟都得";
+    return "中午 · 慢慢嚟都得";
   }
 
-  function monthLabel(y, m) {
-    return y + "年" + (m + 1) + "月";
-  }
-  function isCurrentMonth(y, m) {
-    const now = new Date();
-    return now.getFullYear() === y && now.getMonth() === m;
-  }
-  function isFutureMonth(y, m) {
-    const now = new Date();
-    return y > now.getFullYear() || (y === now.getFullYear() && m > now.getMonth());
-  }
-  function dayEntries(y, m, day) {
-    const key = y + "-" + String(m + 1).padStart(2, "0") + "-" + String(day).padStart(2, "0");
-    return state.entries.filter((en) => en.date === key).sort((a, b) => b.createdAt - a.createdAt);
-  }
-  function describeDay(y, m, day) {
-    const list = dayEntries(y, m, day);
-    if (!list.length) return "呢日未有紀錄";
-    return list
-      .map((en) => {
-        const mood = moodById(en.mood);
-        return en.date + " · " + (mood ? mood.label : "") + (en.note ? "：「" + en.note + "」" : "（當日未寫一句）");
-      })
-      .join("　");
-  }
-  // 小屋首頁同紀錄頁用同一個日曆：同一個月份、同一個揀中日子、同一套行為
-  function renderCalendars() {
-    const y = calCursor.getFullYear();
-    const m = calCursor.getMonth();
-    const today = new Date();
-    const byDay = {};
-    monthEntries(y, m).forEach((en) => {
-      const day = Number(en.date.slice(8, 10));
-      if (!byDay[day] || en.createdAt > byDay[day].createdAt) byDay[day] = en;
-    });
-    const atCurrent = isCurrentMonth(y, m) || isFutureMonth(y, m);
-    $$(".jx-cal, #page-history .card").forEach(() => {});
-    const cards = $$("#jingxinApp .cal-grid").map((g) => g.parentElement);
-    cards.forEach((card) => {
-      const title = card.querySelector(".cal-title");
-      if (title) title.textContent = monthLabel(y, m);
-      const next = card.querySelector(".cal-next");
-      if (next) {
-        next.disabled = atCurrent;
-        next.setAttribute("aria-disabled", atCurrent ? "true" : "false");
-      }
-      const back = card.querySelector(".cal-today-btn");
-      if (back) back.hidden = isCurrentMonth(y, m);
-      const grid = card.querySelector(".cal-grid");
-      grid.innerHTML = "";
-      weekdays.forEach((w) => {
-        const d = document.createElement("div");
-        d.className = "dow";
-        d.textContent = w;
-        grid.appendChild(d);
-      });
-      const startPad = new Date(y, m, 1).getDay();
-      for (let i = 0; i < startPad; i++) {
-        const cell = document.createElement("div");
-        cell.className = "cal-day muted";
-        cell.setAttribute("aria-hidden", "true");
-        grid.appendChild(cell);
-      }
-      const days = new Date(y, m + 1, 0).getDate();
-      for (let day = 1; day <= days; day++) {
-        const btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "cal-day";
-        btn.dataset.day = String(day);
-        if (today.getFullYear() === y && today.getMonth() === m && today.getDate() === day) btn.classList.add("today");
-        const sel = selectedDay && selectedDay.y === y && selectedDay.m === m && selectedDay.day === day;
-        if (sel) {
-          btn.classList.add("selected");
-          btn.setAttribute("aria-pressed", "true");
-        }
-        const en = byDay[day];
-        btn.innerHTML = "<span>" + day + "</span>" + (en ? '<span class="dot ' + en.mood + '"></span>' : "");
-        btn.setAttribute("aria-label", monthLabel(y, m) + day + "日" + (en ? "，有紀錄" : ""));
-        btn.addEventListener("click", () => {
-          selectedDay = { y, m, day };
-          const msg = describeDay(y, m, day);
-          renderCalendars();
-          $$("#jingxinApp .cal-detail").forEach((el) => (el.textContent = msg));
-          revealDayDetail(card.querySelector(".cal-detail"));
-          const hint = $("#chartHint");
-          if (hint && dayEntries(y, m, day).length) hint.textContent = msg;
-        });
-        grid.appendChild(btn);
-      }
-      const detail = card.querySelector(".cal-detail");
-      if (detail) {
-        if (selectedDay && selectedDay.y === y && selectedDay.m === m) detail.textContent = describeDay(y, m, selectedDay.day);
-        else detail.textContent = "撳一個日子，睇吓嗰日嘅心情。";
-      }
-    });
-  }
-  // 撳完日子，如果嗰日嘅說明俾底部導覽遮住或者喺畫面外，就捲到見到為止
-  function revealDayDetail(detail) {
-    if (!detail) return;
-    const page = detail.closest(".page");
-    const nav = $(".nav");
-    if (!page || !nav) return;
-    const d = detail.getBoundingClientRect();
-    const n = nav.getBoundingClientRect();
-    const p = page.getBoundingClientRect();
-    if (d.bottom > n.top - 8 || d.top < p.top) {
-      // 只捲小屋入面嗰頁，唔好連帶郁到外層畫面（外層一郁，成個小屋會向下移）
-      const pr = page.getBoundingClientRect();
-      const dr = detail.getBoundingClientRect();
-      const delta = dr.top - pr.top - (page.clientHeight - dr.height) / 2;
-      page.scrollTo({ top: Math.max(0, page.scrollTop + delta), behavior: "smooth" });
-    }
-  }
-  function renderHomeCalendar() {
-    renderCalendars();
-  }
-  function shiftMonth(delta) {
-    const next = new Date(calCursor.getFullYear(), calCursor.getMonth() + delta, 1);
-    if (delta > 0 && isFutureMonth(next.getFullYear(), next.getMonth())) return;
-    calCursor = next;
-    selectedDay = null;
-    const hint = $("#chartHint");
-    if (hint) hint.textContent = "撳圓點可以睇當日一句";
-    renderHistory();
-  }
-  function goCurrentMonth() {
-    calCursor = new Date();
-    calCursor.setDate(1);
-    selectedDay = null;
-    const hint = $("#chartHint");
-    if (hint) hint.textContent = "撳圓點可以睇當日一句";
-    renderHistory();
-  }
   function toast(msg) {
     const el = $("#toast");
     if (!el) return;
     el.textContent = msg;
     el.classList.add("show");
     clearTimeout(toast._t);
-    toast._t = setTimeout(() => el.classList.remove("show"), 2200);
-  }
-  function moodById(id) {
-    return MOODS.find((m) => m.id === id);
+    toast._t = setTimeout(() => el.classList.remove("show"), 1800);
   }
 
-  // 柔和粉彩圓臉，跟參考圖
-  function faceSvg(id) {
-    const ink = { calm: "#6E9A7C", happy: "#D08A5E", tired: "#8C78B0", home: "#6C93B8", low: "#C77C90", inspire: "#C4A040" }[id] || "#8A7B6C";
-    let eyes = '<circle cx="15" cy="19" r="1.9" fill="' + ink + '"/><circle cx="25" cy="19" r="1.9" fill="' + ink + '"/>';
-    let mouth = '<path d="M16.5 24.5 Q20 27.5 23.5 24.5" fill="none" stroke="' + ink + '" stroke-width="1.8" stroke-linecap="round"/>';
-    let extra = '';
-    if (id === "calm") {
-      eyes = '<path d="M12.5 19.5 Q15 17 17.5 19.5" fill="none" stroke="' + ink + '" stroke-width="1.8" stroke-linecap="round"/><path d="M22.5 19.5 Q25 17 27.5 19.5" fill="none" stroke="' + ink + '" stroke-width="1.8" stroke-linecap="round"/>';
-      mouth = '<path d="M17.5 24.5 Q20 26.5 22.5 24.5" fill="none" stroke="' + ink + '" stroke-width="1.8" stroke-linecap="round"/>';
-    } else if (id === "happy") {
-      mouth = '<path d="M15.5 23.5 Q20 29 24.5 23.5 Z" fill="' + ink + '" opacity=".85"/>';
-    } else if (id === "tired") {
-      eyes = '<path d="M12.5 19 H17.5" stroke="' + ink + '" stroke-width="1.8" stroke-linecap="round"/><path d="M22.5 19 H27.5" stroke="' + ink + '" stroke-width="1.8" stroke-linecap="round"/>';
-      mouth = '<path d="M17.5 25.5 H22.5" stroke="' + ink + '" stroke-width="1.8" stroke-linecap="round"/>';
-    } else if (id === "home") {
-      mouth = '<path d="M17.5 25.5 Q20 24.5 22.5 25.5" fill="none" stroke="' + ink + '" stroke-width="1.8" stroke-linecap="round"/>';
-      extra = '<path d="M27.5 22.5 q-2.4 3.2 0 4.6 q2.4 -1.4 0 -4.6Z" fill="#8FB9DC"/>';
-    } else if (id === "low") {
-      mouth = '<path d="M16.5 26.5 Q20 23.5 23.5 26.5" fill="none" stroke="' + ink + '" stroke-width="1.8" stroke-linecap="round"/>';
-    } else if (id === "inspire") {
-      eyes = '<path d="M15 16.6 l.9 1.9 2 .3 -1.5 1.4 .4 2 -1.8 -1 -1.8 1 .4 -2 -1.5 -1.4 2 -.3Z" fill="' + ink + '"/><path d="M25 16.6 l.9 1.9 2 .3 -1.5 1.4 .4 2 -1.8 -1 -1.8 1 .4 -2 -1.5 -1.4 2 -.3Z" fill="' + ink + '"/>';
-      extra = '<path d="M32 7 l1 2.4 2.4 1 -2.4 1 -1 2.4 -1 -2.4 -2.4 -1 2.4 -1Z" fill="#E8C55A"/><path d="M8 9 l.7 1.6 1.6.7 -1.6.7 -.7 1.6 -.7 -1.6 -1.6 -.7 1.6 -.7Z" fill="#E8C55A"/>';
-    }
-    const blush = '<circle cx="12" cy="23" r="2" fill="#F2B8B0" opacity=".55"/><circle cx="28" cy="23" r="2" fill="#F2B8B0" opacity=".55"/>';
-    return '<svg viewBox="0 0 40 40" aria-hidden="true">' + eyes + mouth + blush + extra + "</svg>";
+  function moodById(id) {
+    return MOODS.find((m) => m.id === id);
   }
 
   function renderMoodButtons(container, selected, onPick) {
     if (!container) return;
     container.innerHTML = "";
     MOODS.forEach((m) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "mood" + (selected === m.id ? " sel" : "");
-      btn.dataset.m = m.id;
-      btn.innerHTML = '<span class="face" aria-hidden="true">' + faceSvg(m.id) + '</span><span class="lab">' + m.label + "</span>";
-      btn.setAttribute("aria-pressed", selected === m.id ? "true" : "false");
-      btn.setAttribute("aria-label", m.label);
-      btn.addEventListener("click", () => onPick(m.id));
-      container.appendChild(btn);
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "mood-btn" + (selected === m.id ? " on" : "");
+      b.dataset.id = m.id;
+      b.dataset.mood = m.id;
+      b.innerHTML = `<img src="${m.img}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span class="face-fallback" style="display:none;align-items:center;justify-content:center;font-size:28px;width:64px;height:64px;border-radius:16px;background:${m.color}33">${m.face}</span><span class="mlabel">${m.label}</span>`;
+      b.addEventListener("click", () => onPick(m.id));
+      container.appendChild(b);
     });
   }
 
   function renderOrbs() {
-    const n = Math.min(ORB_GOAL, state.orbs);
+    const n = Math.min(ORB_GOAL, state.orbs | 0);
     const pct = (n / ORB_GOAL) * 100;
-    const fill = $("#orbFill");
-    const fill2 = $("#orbFill2");
-    if (fill) fill.style.width = pct + "%";
-    if (fill2) fill2.style.width = pct + "%";
-    const c1 = $("#orbCount");
-    const c2 = $("#orbCount2");
-    if (c1) c1.textContent = n + "／" + ORB_GOAL;
-    if (c2) c2.textContent = n + "／" + ORB_GOAL;
-    [$("#orbRow"), $("#orbRow2")].forEach((row) => {
-      if (!row) return;
-      row.innerHTML = "";
-      // show 20 dots in a wrapping row; lit up to n
-      for (let i = 0; i < ORB_GOAL; i++) {
-        const d = document.createElement("div");
-        d.className = "orb-dot" + (i < n ? " lit" : "");
-        row.appendChild(d);
+    [["orbFill", "orbCount", "orbRow"], ["orbFill2", "orbCount2", "orbRow2"]].forEach(([f, c, r]) => {
+      const fill = $("#" + f);
+      const count = $("#" + c);
+      const row = $("#" + r);
+      if (fill) fill.style.width = pct + "%";
+      if (count) count.textContent = n + "／" + ORB_GOAL;
+      if (row) {
+        row.innerHTML = "";
+        for (let i = 0; i < ORB_GOAL; i++) {
+          const d = document.createElement("div");
+          d.className = "orb-dot" + (i < n ? " on" : "");
+          row.appendChild(d);
+        }
       }
     });
-    const unlocked = state.lantern || state.orbs >= ORB_GOAL;
-    state.lantern = unlocked;
-    const hl = $("#homeLantern");
-    if (hl) hl.classList.toggle("lit", unlocked);
-    const note = $("#orbNote");
-    if (note) {
-      const left = Math.max(0, ORB_GOAL - n);
-      note.textContent = unlocked ? "提燈已經點亮。唔使趕，慢慢嚟。" : "再收集 " + left + " 粒光，就點亮你嘅提燈。";
-    }
     const badge = $("#lanternBadge");
-    if (badge) badge.classList.toggle("on", unlocked);
-    const st = $("#lanternStatus");
-    if (st) {
-      st.textContent = unlocked
-        ? "提燈已經喺小屋亮起。之後每次靜心，仍然可以繼續收集光，純屬溫柔記念。"
-        : "仲未點亮。收集滿 " + ORB_GOAL + " 粒光，提燈會喺小屋亮起。唔趕，唔坐都冇事。";
-    }
-    const hint = $("#orbHint");
-    if (hint) {
-      hint.textContent =
-        "每次記低今日感覺可以收集一粒光。集齊 " + ORB_GOAL + " 粒，小屋提燈會亮起。唔使趕，唔記都冇事。";
+    if (badge) badge.classList.toggle("on", !!state.lantern);
+    const ls = $("#lanternStatus");
+    if (ls) {
+      ls.textContent = state.lantern
+        ? "提燈已經亮起。你慢慢收集嘅光，都仍然會留喺呢度。"
+        : "仲未點亮。收集滿二十粒光，提燈會喺小屋亮起。";
     }
   }
 
-  function updateUnsaved() {
-    const b = $("#unsavedBadge");
-    if (!b) return;
-    const show = !!draftMood && leftWithDraft && currentPage === "home";
-    b.hidden = !show;
-  }
-  function pickMood(id) {
-    selectedMood = id;
-    draftMood = id;
-    updateUnsaved();
-    renderMoodButtons($("#moodRow"), selectedMood, pickMood);
-  }
-  function pickEditMood(id) {
-    selectedMood = id;
-    renderMoodButtons($("#editMoods"), selectedMood, pickEditMood);
-  }
+  function playCatHeart() { /* disabled: 唔好遮人物塊面 */ }
 
-  // 心情直接喺主畫面，冇底部彈出頁
-  function openSheet() {
-    showPage("home");
-    const card = $(".mood-card");
-    if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
-  }
-  function playCatHeart() {
-    const h = $("#catHeart");
-    if (!h) return;
-    h.classList.remove("show");
-    void h.offsetWidth;
-    h.classList.add("show");
-  }
   function reminderForToday() {
-    const day = Math.floor(Date.now() / 86400000);
-    return REMINDERS[day % REMINDERS.length];
+    const i = new Date().getDate() % REMINDERS.length;
+    return REMINDERS[i];
   }
   function showReminder() {
     const line = $("#reminderLine");
-    const card = $("#reminderCard");
     if (line) line.textContent = reminderForToday();
-    if (card) card.classList.add("show");
   }
+
   function addOrbOncePerDay() {
-    const key = todayKey();
-    const already = state.entries.some((e) => e.date === key && e.gotOrb);
-    if (already) return false;
-    state.orbs = Math.min(999, state.orbs + 1);
+    const k = todayKey();
+    if (state.orbDays[k]) return false;
+    state.orbDays[k] = 1;
+    state.orbs = Math.min(ORB_GOAL, (state.orbs | 0) + 1);
     if (state.orbs >= ORB_GOAL) state.lantern = true;
     return true;
   }
 
   function onSave() {
+    const homeNote = $("#noteInputHome");
+    const moodNote = $("#noteInput");
+    if (homeNote && moodNote && homeNote.value && !moodNote.value) moodNote.value = homeNote.value;
     if (!selectedMood) {
-      toast("揀一個心情先啦");
+      toast("揀一個心情先");
       return;
     }
-    const note = (($("#noteInput") && $("#noteInput").value) || "").trim();
-    const gotOrb = addOrbOncePerDay();
-    state.entries.unshift({
+    const note = ($("#noteInput")?.value || "").trim();
+    const entry = {
       id: "e" + Date.now(),
       date: todayKey(),
       mood: selectedMood,
       note,
-      gotOrb,
-      createdAt: Date.now(),
-    });
-    save(state);
-    selectedMood = null;
-    draftMood = null;
-    leftWithDraft = false;
-    updateUnsaved();
-    if ($("#noteInput")) $("#noteInput").value = "";
-    renderMoodButtons($("#moodRow"), null, pickMood);
-    renderHomeCalendar();
+      at: new Date().toISOString(),
+    };
+    state.entries.unshift(entry);
+    addOrbOncePerDay();
+    save();
     playCatHeart();
     renderOrbs();
-    showReminder();
-    const qh = $("#questHint");
-    if (qh) qh.textContent = gotOrb ? "今日嘅光已經收埋。想再寫都可以。" : "今日已經收過一粒光。呢句都幫你記低咗。";
-    toast(gotOrb ? "已儲存 · 多咗一粒光" : "已儲存");
-    renderHistory();
-  }
-  function onSkip() {
-    // 唔記住：清走未儲存嘅心情同句子，唔會寫入紀錄
-    selectedMood = null;
-    draftMood = null;
-    leftWithDraft = false;
-    updateUnsaved();
-    if ($("#noteInput")) $("#noteInput").value = "";
-    renderMoodButtons($("#moodRow"), null, pickMood);
-    toast("已清走，冇記住");
+    renderHistoryBits();
+    const hint = $("#moodSavedHint");
+    if (hint) hint.textContent = "已儲存。返主頁會見到貓貓心心。";
+    toast("儲存咗 ♡");
+    updateQuestHint();
   }
 
-  function monthEntries(y, m) {
-    const prefix = y + "-" + String(m + 1).padStart(2, "0");
-    return state.entries.filter((e) => e.date.startsWith(prefix));
+  function onSkip() {
+    selectedMood = null;
+    if ($("#noteInput")) $("#noteInput").value = "";
+    renderMoodButtons($("#moodRow"), null, pickMood);
+    toast("唔緊要，之後再寫都得");
+  }
+
+  function pickMood(id) {
+    selectedMood = id;
+    renderMoodButtons($("#moodRow"), selectedMood, pickMood);
+  }
+
+  function updateQuestHint() {
+    const today = todayKey();
+    const has = state.entries.some((e) => e.date === today);
+    const q = $("#questHint");
+    if (q) q.textContent = has ? "今日已經記過，想改可以去「心情」" : "隨時可以記低心情同一句";
+  }
+
+
+  let purrMuted = false;
+  let purrNodes = null;
+  let purrCtx = null;
+
+  let purrOn = false;
+  let purrTimer = null;
+  let purrLive = [];
+
+  function purrBurst() {
+    if (!purrOn || purrMuted) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!purrCtx) purrCtx = new AC();
+      if (purrCtx.state === "suspended") purrCtx.resume();
+      const ctx = purrCtx;
+      const dur = 1.6;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = 28;
+      lfo.frequency.value = 8;
+      lfoGain.gain.value = 6;
+      lfo.connect(lfoGain);
+      lfoGain.connect(osc.frequency);
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.04, ctx.currentTime + 0.15);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      lfo.start();
+      osc.stop(ctx.currentTime + dur + 0.05);
+      lfo.stop(ctx.currentTime + dur + 0.05);
+      purrLive = [osc, lfo];
+    } catch (e) {}
+  }
+
+  function stopPurrSound() {
+    clearTimeout(purrTimer);
+    purrTimer = null;
+    purrLive.forEach((n) => { try { n.stop(); } catch (e) {} });
+    purrLive = [];
+  }
+
+  function purrLoop() {
+    if (!purrOn || purrMuted) return;
+    purrBurst();
+    purrTimer = setTimeout(purrLoop, 1500);
+  }
+
+  function updatePurrMuteBtn() {
+    const muteBtn = $("#purrMute");
+    if (!muteBtn) return;
+    muteBtn.classList.toggle("on", purrMuted);
+    muteBtn.textContent = purrMuted ? "🐱 呼嚕聲：靜音" : "🐱 呼嚕聲：開";
+    muteBtn.setAttribute("aria-pressed", purrMuted ? "false" : "true");
+    muteBtn.setAttribute("aria-label", purrMuted ? "呼嚕聲已靜音，撳一下開返" : "呼嚕聲開住，撳一下靜音");
+  }
+
+  function playPurr() {
+    // 撳貓：開關呼嚕聲
+    purrOn = !purrOn;
+    if (purrOn) {
+      if (!purrMuted) purrLoop();
+      toast("呼嚕聲開");
+    } else {
+      stopPurrSound();
+      toast("呼嚕聲關");
+    }
+  }
+
+  function setRainFx(on) {
+    const stage = $("#cabinStage");
+    if (stage) stage.classList.toggle("fx-rain-on", !!on);
+  }
+
+  function renderCabinChrome() {
+    const now = new Date();
+    if ($("#moodTopDate")) $("#moodTopDate").textContent = formatTopDate(now);
+    const scene = $("#cabinScene");
+    const period = state.settings.autoPeriod !== false ? periodLabel(now).key : (state.settings.forcePeriod || "midday");
+    // 底圖永遠 cabin-scene（raw 純裁），像素唔改；時段只改 data-period 透明疊層
+    if (scene) {
+      const fixed = "jingxin/assets/cabin/cabin-full.png";
+      if (!scene.getAttribute("src") || !String(scene.getAttribute("src")).includes("cabin-raw.png")) {
+        scene.src = fixed;
+      }
+    }
+    const stage = $("#cabinStage");
+    if (stage) stage.setAttribute("data-period", period);
+    // 夜晚湖面微閃；風喺朝早；霧喺黃昏
+    if (stage) {
+      stage.classList.toggle("fx-lake-on", period === "midday" || period === "morning");
+      stage.classList.toggle("fx-wind-on", period === "morning");
+      stage.classList.toggle("fx-fog-on", period === "dusk");
+    }
+    updateCabinDateChip(now, period);
+    applyCabinCustom();
+  }
+
+  function updateCabinDateChip(now, periodKey) {
+    const pl = periodLabel(now);
+    const key = periodKey || pl.key;
+    const softMap = {
+      morning: "朝早 · 慢慢嚟都得",
+      midday: "中午 · 慢慢嚟都得",
+      dusk: "黃昏 · 慢慢嚟都得",
+      night: "夜晚 · 慢慢嚟都得",
+    };
+    if ($("#cabinTime")) {
+      $("#cabinTime").textContent = String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0");
+    }
+    if ($("#cabinDay")) {
+      const wk = ["日", "一", "二", "三", "四", "五", "六"][now.getDay()];
+      $("#cabinDay").textContent = (now.getMonth() + 1) + "月" + now.getDate() + "日 星期" + wk;
+    }
+    if ($("#cabinSoft")) $("#cabinSoft").textContent = softMap[key] || softMap.midday;
+  }
+
+  function applyCabinCustom() {
+    // 自訂人物／貓疊層有爛面：永遠唔疊，保留原圖人物同貓
+    const chars = $("#cabinChars");
+    if (chars) {
+      chars.hidden = true;
+      chars.setAttribute("aria-hidden", "true");
+    }
+    const note = $("#customOverlayNote");
+    if (note) {
+      note.textContent = "人物疊層暫時停用：現有自訂圖有爛面，小屋保留原圖人物同貓，唔再疊爛圖。自訂選項只記偏好，唔會改畫面。";
+    }
+  }
+
+  function renderCustom() {
+    const thumb = {
+      gender: (id) => "jingxin/assets/cabin/custom/gender-" + id + ".png",
+      cat: (id) => "jingxin/assets/cabin/custom/cat-" + id + ".png",
+      shirt: (id) => "jingxin/assets/cabin/custom/shirt-" + id + ".png",
+    };
+    const bind = (elId, key, options) => {
+      const row = $("#" + elId);
+      if (!row) return;
+      row.innerHTML = "";
+      options.forEach((o) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "chip chip-visual" + (state.settings[key] === o.id ? " on" : "");
+        const img = document.createElement("img");
+        img.src = thumb[key](o.id);
+        img.alt = o.label;
+        img.width = 56;
+        img.height = 56;
+        const lab = document.createElement("span");
+        lab.textContent = o.label;
+        b.appendChild(img);
+        b.appendChild(lab);
+        b.addEventListener("click", () => {
+          state.settings[key] = o.id;
+          save();
+          renderCustom();
+          applyCabinCustom();
+          renderCabinChrome();
+        });
+        row.appendChild(b);
+      });
+    };
+    bind("customGender", "gender", CUSTOM.gender);
+    bind("customCat", "cat", CUSTOM.cat);
+    bind("customShirt", "shirt", CUSTOM.shirt);
+    applyCabinCustom();
+  }
+
+  function readSitData() {
+    const out = { totalMinutes: 0, scenes: { haakok: 0, thai: 0, kamakura: 0 } };
+    try {
+      const raw = localStorage.getItem(SIT_KEY);
+      if (!raw) return out;
+      const d = JSON.parse(raw);
+      out.totalMinutes = Number(d.totalMinutes || d.minutes || d.total || 0) || 0;
+      const sc = d.scenes || d.byScene || d.sceneMinutes || {};
+      SCENES_SIT.forEach((s) => {
+        out.scenes[s.id] = Number(sc[s.id] || sc[s.label] || 0) || 0;
+      });
+      if (!out.totalMinutes) {
+        out.totalMinutes = SCENES_SIT.reduce((a, s) => a + (out.scenes[s.id] || 0), 0);
+      }
+    } catch (e) {}
+    return out;
+  }
+
+  function dayEntries(y, m, day) {
+    const key = `${y}-${String(m + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    return state.entries.filter((e) => e.date === key);
   }
 
   function renderCalendar() {
-    renderCalendars();
-  }
-
-  function renderChart() {
-    const y = calCursor.getFullYear();
-    const m = calCursor.getMonth();
-    const daysInMonth = new Date(y, m + 1, 0).getDate();
-    const map = {};
-    monthEntries(y, m).forEach((e) => {
-      const day = Number(e.date.slice(8, 10));
-      if (!map[day] || e.createdAt > map[day].createdAt) map[day] = e;
+    const grid = $("#calGrid");
+    const title = $("#calTitle");
+    if (!grid || !title) return;
+    const { y, m } = calCursor;
+    title.textContent = `${y}年${m + 1}月`;
+    grid.innerHTML = "";
+    ["日", "一", "二", "三", "四", "五", "六"].forEach((w) => {
+      const h = document.createElement("div");
+      h.className = "hd";
+      h.textContent = w;
+      grid.appendChild(h);
     });
-    const points = [];
-    for (let day = 1; day <= daysInMonth; day++) {
-      if (map[day]) {
-        const mood = moodById(map[day].mood);
-        points.push({ day, rank: mood ? mood.rank : 3, entry: map[day], mood });
-      }
+    const first = new Date(y, m, 1);
+    const start = first.getDay();
+    const days = new Date(y, m + 1, 0).getDate();
+    for (let i = 0; i < start; i++) {
+      const e = document.createElement("div");
+      grid.appendChild(e);
     }
-    const svg = $("#moodChart");
-    if (!svg) return;
-    const W = 320, H = 170, pad = 22;
-    const wrap = svg.parentElement;
-    if (!points.length) {
-      svg.setAttribute("viewBox", "0 0 320 64");
-      if (wrap) wrap.classList.add("empty-chart");
-      svg.innerHTML = '<text x="160" y="40" text-anchor="middle" fill="#5A4838" font-size="16">' + (isCurrentMonth(y, m) ? "呢個月未有心情點" : monthLabel(y, m) + "未有心情點") + "</text>";
-      return;
-    }
-    svg.setAttribute("viewBox", "0 0 320 170");
-    if (wrap) wrap.classList.remove("empty-chart");
-    const xAt = (day) => pad + ((day - 1) / Math.max(1, daysInMonth - 1)) * (W - pad * 2);
-    const yAt = (rank) => H - pad - ((rank - 1) / 4) * (H - pad * 2);
-    // 單調三次插值：曲線順住點嘅高低走，唔會喺兩點之間沉落去或者彈高
-    const xs = points.map((p) => xAt(p.day));
-    const ys = points.map((p) => yAt(p.rank));
-    let curve = "M" + xs[0].toFixed(1) + " " + ys[0].toFixed(1);
-    if (points.length === 2) {
-      curve += " L" + xs[1].toFixed(1) + " " + ys[1].toFixed(1);
-    } else if (points.length > 2) {
-      const n = xs.length;
-      const dx = [], dy = [], m = [];
-      for (let i = 0; i < n - 1; i++) {
-        dx.push(xs[i + 1] - xs[i]);
-        dy.push(ys[i + 1] - ys[i]);
-        m.push(dy[i] / dx[i]);
+    for (let d = 1; d <= days; d++) {
+      const cell = document.createElement("div");
+      const ents = dayEntries(y, m, d);
+      cell.className = "cal-day" + (ents.length ? " has" : "");
+      cell.textContent = String(d);
+      if (ents.length) {
+        const dot = document.createElement("div");
+        dot.className = "dot";
+        cell.appendChild(dot);
       }
-      const t = [m[0]];
-      for (let i = 1; i < n - 1; i++) {
-        if (m[i - 1] * m[i] <= 0) t.push(0);
-        else {
-          const w1 = 2 * dx[i] + dx[i - 1], w2 = dx[i] + 2 * dx[i - 1];
-          t.push((w1 + w2) / (w1 / m[i - 1] + w2 / m[i]));
-        }
-      }
-      t.push(m[n - 2]);
-      for (let i = 0; i < n - 1; i++) {
-        const h = dx[i] / 3;
-        curve +=
-          " C " + (xs[i] + h).toFixed(1) + " " + (ys[i] + t[i] * h).toFixed(1) +
-          " " + (xs[i + 1] - h).toFixed(1) + " " + (ys[i + 1] - t[i + 1] * h).toFixed(1) +
-          " " + xs[i + 1].toFixed(1) + " " + ys[i + 1].toFixed(1);
-      }
-    }
-    let dots = "";
-    points.forEach((p) => {
-      const x = xAt(p.day), y = yAt(p.rank);
-      dots +=
-        '<circle class="chart-dot" data-id="' +
-        p.entry.id +
-        '" cx="' +
-        x.toFixed(1) +
-        '" cy="' +
-        y.toFixed(1) +
-        '" r="7" fill="' +
-        (p.mood ? p.mood.color : "#C0B0A0") +
-        '" stroke="#FFF9F1" stroke-width="3" style="cursor:pointer" />';
-    });
-    svg.innerHTML =
-      '<path d="' + curve + '" fill="none" stroke="#E2D3BF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path>' + dots;
-    $$(".chart-dot", svg).forEach((c) => {
-      c.addEventListener("click", () => {
-        const entry = state.entries.find((e) => e.id === c.getAttribute("data-id"));
-        if (!entry) return;
-        const mood = moodById(entry.mood);
-        const hint = $("#chartHint");
-        if (hint)
-          hint.textContent =
-            entry.date + " · " + (mood ? mood.label : "") + (entry.note ? "：「" + entry.note + "」" : "（當日未寫一句）");
+      cell.addEventListener("click", () => {
+        if (!ents.length) return;
+        const e0 = ents[0];
+        const mood = moodById(e0.mood);
+        toast(`${d}日 · ${mood ? mood.label : ""}${e0.note ? " · " + e0.note : ""}`);
       });
-    });
+      grid.appendChild(cell);
+    }
   }
 
   function renderSummary() {
-    const y = calCursor.getFullYear();
-    const m = calCursor.getMonth();
-    const list = monthEntries(y, m);
-    const days = new Set(list.map((e) => e.date));
-    const sc = $("#sumCount");
-    if (sc) sc.textContent = String(days.size);
+    const { y, m } = calCursor;
+    const monthKeys = state.entries.filter((e) => {
+      const [yy, mm] = e.date.split("-").map(Number);
+      return yy === y && mm === m + 1;
+    });
+    if ($("#sumCount")) $("#sumCount").textContent = String(monthKeys.length);
     const counts = {};
-    list.forEach((e) => {
-      counts[e.mood] = (counts[e.mood] || 0) + 1;
-    });
+    monthKeys.forEach((e) => { counts[e.mood] = (counts[e.mood] || 0) + 1; });
     let best = null, bestN = 0;
-    Object.keys(counts).forEach((k) => {
-      if (counts[k] > bestN) {
-        bestN = counts[k];
-        best = k;
-      }
-    });
-    const sm = $("#sumMood");
-    if (sm) sm.textContent = best ? moodById(best).label : "—";
-    const prefix = isCurrentMonth(y, m) ? "今個月" : monthLabel(y, m);
-    const lbl = $("#sumCountLbl");
-    if (lbl) lbl.textContent = prefix + "記咗";
-    const ct = $("#chartTitle");
-    if (ct) ct.textContent = prefix + "心情起伏";
-    const svg = $("#moodChart");
-    if (svg) svg.setAttribute("aria-label", prefix + "心情起伏");
+    Object.entries(counts).forEach(([id, n]) => { if (n > bestN) { best = id; bestN = n; } });
+    const bm = best ? moodById(best) : null;
+    if ($("#sumMood")) $("#sumMood").textContent = bm ? bm.label : "—";
   }
 
   function lowMoodNudge() {
-    const sorted = [...state.entries].sort((a, b) => b.createdAt - a.createdAt);
-    const recent = [];
-    const seen = new Set();
-    for (const e of sorted) {
-      if (seen.has(e.date)) continue;
-      seen.add(e.date);
-      recent.push(e);
-      if (recent.length >= 3) break;
-    }
-    const low = recent.length >= 3 && recent.every((e) => e.mood === "low");
-    const nudge = $("#lowNudge");
-    if (nudge) nudge.classList.toggle("show", low);
+    const recent = state.entries.slice(0, 5);
+    const lowN = recent.filter((e) => e.mood === "low").length;
+    const el = $("#lowNudge");
+    if (el) el.classList.toggle("show", lowN >= 2);
   }
 
   function renderList() {
     const box = $("#entryList");
     if (!box) return;
-    const list = [...state.entries].sort((a, b) => b.createdAt - a.createdAt);
+    const list = state.entries.slice(0, 12);
     if (!list.length) {
       box.className = "empty";
       box.textContent = "暫時未有紀錄";
@@ -566,230 +551,441 @@
     list.forEach((e) => {
       const mood = moodById(e.mood);
       const row = document.createElement("div");
-      row.className = "list-item";
-      row.innerHTML =
-        '<div class="list-top"><span class="list-mood">' +
-        (mood ? mood.face + " " + mood.label : "") +
-        '</span><span class="list-date">' +
-        e.date +
-        "</span></div>" +
-        '<div class="list-note">' +
-        (e.note ? e.note : "（未寫一句）") +
-        "</div>" +
-        '<div class="list-actions">' +
-        '<button type="button" class="btn btn-ghost" data-edit="' +
-        e.id +
-        '">改</button>' +
-        '<button type="button" class="btn btn-danger" data-del="' +
-        e.id +
-        '">刪</button></div>';
+      row.className = "entry";
+      row.innerHTML = `<div style="font-size:1.4rem">${mood ? mood.face : "·"}</div><div style="flex:1"><div style="font-weight:700">${e.date} · ${mood ? mood.label : ""}</div><div style="color:var(--muted);font-size:.9rem">${e.note || "（冇寫一句）"}</div></div><button type="button" class="btn btn-ghost" style="min-height:36px;padding:6px 12px;font-size:.85rem">改</button>`;
+      row.querySelector("button").addEventListener("click", () => openEdit(e.id));
       box.appendChild(row);
     });
-    $$("[data-edit]", box).forEach((btn) => btn.addEventListener("click", () => openEdit(btn.getAttribute("data-edit"))));
-    $$("[data-del]", box).forEach((btn) =>
-      btn.addEventListener("click", () => {
-        const id = btn.getAttribute("data-del");
-        if (!confirm("刪咗呢句？只係刪本地紀錄。")) return;
-        state.entries = state.entries.filter((e) => e.id !== id);
-        save(state);
-        renderHistory();
-        renderHomeCalendar();
-        toast("已刪除");
-      })
-    );
+  }
+
+  function renderTodaySentence() {
+    const el = $("#todaySentence");
+    if (!el) return;
+    const today = state.entries.find((e) => e.date === todayKey());
+    if (!today) {
+      el.className = "empty";
+      el.textContent = "今日未寫一句";
+      return;
+    }
+    const mood = moodById(today.mood);
+    el.className = "";
+    el.textContent = `${mood ? mood.label + " · " : ""}${today.note || "（冇寫一句）"}`;
   }
 
   function openEdit(id) {
-    const entry = state.entries.find((e) => e.id === id);
-    if (!entry) return;
     editId = id;
-    selectedMood = entry.mood;
-    const en = $("#editNote");
-    if (en) en.value = entry.note || "";
-    renderMoodButtons($("#editMoods"), selectedMood, pickEditMood);
-    $("#editMask") && $("#editMask").classList.add("open");
-  }
-
-  function renderHistory() {
-    renderSummary();
-    renderCalendar();
-    renderChart();
-    renderList();
-    lowMoodNudge();
+    const e = state.entries.find((x) => x.id === id);
+    if (!e) return;
+    e._editMood = e.mood;
+    const pick = (mid) => {
+      e._editMood = mid;
+      renderMoodButtons($("#editMoods"), mid, pick);
+    };
+    renderMoodButtons($("#editMoods"), e.mood, pick);
+    if ($("#editNote")) $("#editNote").value = e.note || "";
+    $("#editMask")?.classList.add("open");
   }
 
   function renderSupport() {
-    Object.keys(SUPPORT).forEach((key) => {
-      const pane = $("#tab-" + key);
+    Object.keys(SUPPORT).forEach((k) => {
+      const pane = $("#tab-" + k);
       if (!pane) return;
-      pane.innerHTML = SUPPORT[key]
-        .map(
-          (h) =>
-            '<div class="helpline"><div><div class="name">' +
-            h.name +
-            '</div><div class="meta">' +
-            h.phone +
-            " · " +
-            h.meta +
-            '</div></div><a href="tel:' +
-            h.tel +
-            '">致電</a></div>'
-        )
-        .join("");
+      pane.innerHTML = "";
+      SUPPORT[k].forEach((s) => {
+        const row = document.createElement("div");
+        row.className = "support-item";
+        row.innerHTML = `<div><div style="font-weight:700">${s.name}</div><div style="font-size:.8rem;color:var(--muted)">${s.meta}</div></div><a href="tel:${s.tel}">${s.phone}</a>`;
+        pane.appendChild(row);
+      });
     });
   }
 
-  function showPage(name) {
-    if (currentPage === "home" && name !== "home" && draftMood) leftWithDraft = true;
-    currentPage = name;
-    $$(".page").forEach((p) => p.classList.add("hidden"));
-    const pg = $("#page-" + name);
-    if (pg) pg.classList.remove("hidden");
-    $$(".nav button").forEach((b) => b.classList.toggle("on", b.dataset.page === name));
-    if (name === "history") renderHistory();
-    if (name === "light") renderOrbs();
-    if (name === "home") renderHomeCalendar();
-    if (pg) pg.scrollTop = 0;
-    updateUnsaved();
+  function renderHistoryBits() {
+    renderCalendar();
+    renderSummary();
+    renderList();
+    renderTodaySentence();
+    lowMoodNudge();
+    renderOrbs();
   }
 
-  async function fetchWeather(lat, lon) {
-    const url =
-      "https://api.open-meteo.com/v1/forecast?latitude=" +
-      lat +
-      "&longitude=" +
-      lon +
-      "&current=temperature_2m,weather_code&timezone=auto";
+  function renderTodos() {
+    const box = $("#todoList");
+    if (!box) return;
+    box.innerHTML = "";
+    state.todos.forEach((t) => {
+      const row = document.createElement("div");
+      row.className = "todo-item" + (t.done ? " done" : "");
+      row.innerHTML = `<input type="checkbox" ${t.done ? "checked" : ""} aria-label="完成"><div class="ttext">${t.text}</div><span aria-hidden="true">${t.icon || ""}</span>${t.mins ? `<span class="tmins">${t.mins} 分鐘</span>` : ""}`;
+      row.querySelector("input").addEventListener("change", (ev) => {
+        t.done = !!ev.target.checked;
+        save();
+        renderTodos();
+      });
+      box.appendChild(row);
+    });
+  }
+
+  function renderUnlocks() {
+    const sit = readSitData();
+    const mins = sit.totalMinutes;
+    const line = $("#sitMinutesLine");
+    if (line) {
+      line.textContent = mins > 0
+        ? "三個場景一共大約 " + Math.floor(mins) + " 分鐘（只你自己睇到）"
+        : "喺海角禪院、泰國寺、鎌倉大佛坐低之後，分鐘會累積喺呢度。";
+    }
+    const scenes = $("#sitScenes");
+    if (scenes) {
+      scenes.innerHTML = "";
+      SCENES_SIT.forEach((s) => {
+        const el = document.createElement("div");
+        el.className = "sit-scene-row";
+        const m = Math.floor(sit.scenes[s.id] || 0);
+        el.innerHTML = "<span>" + s.label + "</span><strong>" + m + " 分鐘</strong>";
+        scenes.appendChild(el);
+      });
+    }
+    const row = $("#unlockRow");
+    if (!row) return;
+    row.innerHTML = "";
+    UNLOCKS.forEach((u) => {
+      const el = document.createElement("div");
+      el.className = "unlock-item" + (mins >= u.min ? " on" : "");
+      el.innerHTML = "<span>" + u.label + "</span><span>" + (mins >= u.min ? "已達成" : Math.floor(mins) + "／" + u.min) + "</span>";
+      row.appendChild(el);
+    });
+  }
+
+  /* —— WebAudio soft noise (no external files) —— */
+  function ensureAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    return audioCtx;
+  }
+  function stopNoiseNodes() {
+    if (!noiseNodes) return;
+    try { noiseNodes.gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.15); } catch (e) {}
+    setTimeout(() => {
+      try { noiseNodes.src.stop(); } catch (e) {}
+      try { noiseNodes.src.disconnect(); noiseNodes.filter.disconnect(); noiseNodes.gain.disconnect(); } catch (e) {}
+      noiseNodes = null;
+    }, 200);
+  }
+  function startNoise(kind) {
+    const ctx = ensureAudio();
+    stopNoiseNodes();
+    const bufferSize = 2 * ctx.sampleRate;
+    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.loop = true;
+    const filter = ctx.createBiquadFilter();
+    const gain = ctx.createGain();
+    gain.gain.value = 0.0001;
+    if (kind === "rain") { filter.type = "lowpass"; filter.frequency.value = 900; gain.gain.value = 0.08; }
+    else if (kind === "waves") { filter.type = "lowpass"; filter.frequency.value = 400; gain.gain.value = 0.1; }
+    else if (kind === "forest") { filter.type = "bandpass"; filter.frequency.value = 1200; filter.Q.value = 0.7; gain.gain.value = 0.06; }
+    else { filter.type = "lowpass"; filter.frequency.value = 280; gain.gain.value = 0.05; }
+    src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+    src.start();
+    noiseNodes = { src, filter, gain };
+    setRainFx(kind === "rain");
+  }
+
+  function renderNoiseGrid() {
+    const grid = $("#noiseGrid");
+    if (!grid) return;
+    grid.innerHTML = "";
+    NOISES.forEach((n) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "noise-tile" + (noise.id === n.id ? " on" : "");
+      b.innerHTML = `<span class="nico"><img class="nico-img" src="jingxin/assets/noise/${n.id}.png" alt="" draggable="false"></span><span class="nlabel">${n.label}</span>`;
+      b.addEventListener("click", () => {
+        noise.id = n.id;
+        renderNoiseGrid();
+        if (noise.playing) startNoise(n.kind);
+      });
+      grid.appendChild(b);
+    });
+  }
+
+  function fmtSec(s) {
+    s = Math.max(0, Math.floor(s));
+    return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+  }
+  function updateNoiseUI() {
+    if ($("#noiseElapsed")) $("#noiseElapsed").textContent = fmtSec(noise.elapsed);
+    if ($("#noiseTotal")) $("#noiseTotal").textContent = fmtSec(noise.duration);
+    if ($("#noiseSeek")) $("#noiseSeek").value = String(noise.elapsed);
+    if ($("#noiseTimerChip")) $("#noiseTimerChip").textContent = Math.round(noise.duration / 60) + " 分鐘 ▾";
+    const play = $("#noisePlay");
+    if (play) play.textContent = noise.playing ? "⏸" : "▶";
+  }
+  function tickNoise() {
+    if (!noise.playing) return;
+    noise.elapsed += 1;
+    if (noise.elapsed >= noise.duration) {
+      noise.playing = false;
+      stopNoiseNodes();
+      setRainFx(false);
+      noise.elapsed = 0;
+      clearInterval(noise.timer);
+      noise.timer = null;
+    }
+    updateNoiseUI();
+  }
+  function toggleNoise() {
+    const n = NOISES.find((x) => x.id === noise.id) || NOISES[0];
+    if (noise.playing) {
+      noise.playing = false;
+      stopNoiseNodes();
+      setRainFx(false);
+      clearInterval(noise.timer);
+      noise.timer = null;
+    } else {
+      noise.playing = true;
+      startNoise(n.kind);
+      clearInterval(noise.timer);
+      noise.timer = setInterval(tickNoise, 1000);
+    }
+    updateNoiseUI();
+  }
+
+  function wxLabel(code) {
+    if (code === 0) return "晴朗";
+    if (code === 1 || code === 2) return "多雲";
+    if (code === 3) return "陰天";
+    if (code === 45 || code === 48) return "有霧";
+    if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) return "有雨";
+    if ([71, 73, 75, 85, 86].includes(code)) return "有雪";
+    if ([95, 96, 99].includes(code)) return "雷暴";
+    return "多雲";
+  }
+  async function fetchWeather(lat, lon, place) {
+    const url = "https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon + "&current=temperature_2m,weather_code&timezone=auto";
     const res = await fetch(url);
-    if (!res.ok) throw new Error("weather");
     const data = await res.json();
-    const temp = Math.round(data.current.temperature_2m);
-    const code = data.current.weather_code;
-    const icon = code === 0 ? "☀️" : code <= 3 ? "🌤" : code <= 67 ? "🌧" : code <= 77 ? "🌨" : "☁️";
-    let place = "你附近";
-    try {
-      const r = await fetch(
-        "https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=" +
-          lat +
-          "&longitude=" +
-          lon +
-          "&localityLanguage=zh"
-      );
-      if (r.ok) {
-        const j = await r.json();
-        place = j.city || j.locality || j.principalSubdivision || place;
-      }
-    } catch (_) {}
-    return { temp, icon, place };
+    const t = data && data.current && data.current.temperature_2m;
+    const code = data && data.current && data.current.weather_code;
+    const icons = { 0: "☀️", 1: "🌤", 2: "⛅", 3: "☁️", 45: "🌫", 61: "🌧", 80: "🌧", 95: "⛈" };
+    return {
+      temp: t != null ? Math.round(t) + "°" : "—°",
+      icon: icons[code] || "⛅",
+      place: place || "深水埗",
+      desc: wxLabel(code),
+    };
   }
-
-  function setWxNeed() {
-    const btn = $("#wxBtn");
-    if (btn) btn.classList.add("need");
-    const t = $("#wxTemp");
-    const p = $("#wxPlace");
-    const ic = $("#wxBtn .icon");
-    if (t) t.textContent = "撳呢度開位置";
-    if (p) p.textContent = "用嚟顯示你附近天氣";
-    if (ic) ic.textContent = "🌤";
-  }
-
-  function requestWeather() {
-    if (!navigator.geolocation) {
-      setWxNeed();
-      toast("呢部機唔支援定位");
+  function setWxDisplay(place, temp, desc) {
+    const line = $("#wxLine");
+    const placeT = place || "深水埗";
+    const tempT = (temp === null || temp === undefined || temp === "") ? "—°" : (String(temp).includes("°") ? String(temp) : String(temp) + "°");
+    const descT = desc || "—";
+    const real = !!place && temp !== null && temp !== undefined && temp !== "" && !String(temp).includes("—") && !!desc && desc !== "—";
+    const btnEl = $("#wxBtn");
+    if (!real) {
+      if (line) line.textContent = "天氣載入中";
+      if (btnEl) btnEl.classList.add("wx-loading");
       return;
     }
-    const t = $("#wxTemp");
-    if (t) t.textContent = "讀緊…";
+    if (btnEl) btnEl.classList.remove("wx-loading");
+    if (line) line.textContent = placeT + " " + tempT + " " + descT;
+    // legacy nodes if present
+    if ($("#wxPlace")) $("#wxPlace").textContent = placeT;
+    if ($("#wxTemp")) $("#wxTemp").textContent = tempT;
+    if ($("#wxDesc")) $("#wxDesc").textContent = descT;
+  }
+
+
+  function applyWeather(w) {
+    $("#wxBtn") && $("#wxBtn").classList.remove("need");
+    setWxDisplay(w.place, w.temp, w.desc);
+    if ($("#wxIcon")) $("#wxIcon").textContent = w.icon || "⛅";
+  }
+  async function loadDefaultWeather() {
+    try {
+      const w = await fetchWeather(22.3308, 114.1622, "深水埗");
+      applyWeather(w);
+    } catch (e) {
+      setWxDisplay(null, null, null);
+    }
+  }
+    function requestWeather() {
+    if (!navigator.geolocation) { loadDefaultWeather(); return; }
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         try {
-          const w = await fetchWeather(pos.coords.latitude, pos.coords.longitude);
-          $("#wxBtn") && $("#wxBtn").classList.remove("need");
-          const ic = $("#wxBtn .icon");
-          if (ic) ic.textContent = w.icon;
-          if ($("#wxTemp")) $("#wxTemp").textContent = w.temp + "°";
-          if ($("#wxPlace")) $("#wxPlace").textContent = w.place;
-        } catch (e) {
-          setWxNeed();
-          toast("天氣暫時讀唔到");
-        }
+          const w = await fetchWeather(pos.coords.latitude, pos.coords.longitude, "你附近");
+          applyWeather(w);
+        } catch (e) { toast("天氣暫時拎唔到"); }
       },
-      () => {
-        setWxNeed();
-        toast("未開位置權限，所以唔顯示天氣");
-      },
-      { enableHighAccuracy: false, timeout: 12000, maximumAge: 600000 }
+      () => loadDefaultWeather(),
+      { enableHighAccuracy: false, timeout: 8000 }
     );
+  }
+
+  function showPage(name) {
+    let page = name;
+    if (name === "mood" || name === "noise") page = "home";
+    $$(".page").forEach((p) => p.classList.add("hidden"));
+    const pg = $("#page-" + page);
+    if (pg) pg.classList.remove("hidden");
+    $$(".nav button").forEach((b) => {
+      if (name === "mood" || name === "noise") b.classList.toggle("on", b.dataset.page === name);
+      else b.classList.toggle("on", b.dataset.page === name);
+    });
+    if (page === "home") {
+      renderCabinChrome();
+      renderOrbs();
+      updateQuestHint();
+      renderMoodButtons($("#moodRowHome"), selectedMood, pickMood);
+      renderMoodButtons($("#moodRow"), selectedMood, pickMood);
+      renderNoiseGrid();
+      updateNoiseUI();
+      renderTodos();
+      if (name === "mood") $("#homeMoodBlock") && $("#homeMoodBlock").scrollIntoView({ behavior: "smooth", block: "start" });
+      if (name === "noise") $("#homeNoiseBlock") && $("#homeNoiseBlock").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    if (name === "record") renderHistoryBits();
+    if (name === "me") { renderCustom(); renderUnlocks(); renderCabinChrome(); }
   }
 
   function wire() {
-    const td = $("#topDate");
-    if (td) td.textContent = formatTopDate();
-    const gt = $("#greetTitle");
-    if (gt) gt.textContent = greetingTitle();
-    renderHomeCalendar();
-    renderOrbs();
-    renderSupport();
-    renderMoodButtons($("#moodRow"), null, pickMood);
-
     $$(".nav button").forEach((b) => b.addEventListener("click", () => showPage(b.dataset.page)));
-    $("#btnSitDone") && $("#btnSitDone").addEventListener("click", openSheet);
-    $("#btnOpenMood") && $("#btnOpenMood").addEventListener("click", openSheet);
-    $("#btnSave") && $("#btnSave").addEventListener("click", onSave);
-    $("#btnSkip") && $("#btnSkip").addEventListener("click", onSkip);
-    $("#wxBtn") && $("#wxBtn").addEventListener("click", requestWeather);
-    $$(".cal-prev").forEach((b) => b.addEventListener("click", () => shiftMonth(-1)));
-    $$(".cal-next").forEach((b) => b.addEventListener("click", () => shiftMonth(1)));
-    $$(".cal-today-btn").forEach((b) => b.addEventListener("click", () => goCurrentMonth()));
-    $$(".tabs button").forEach((b) =>
-      b.addEventListener("click", () => {
-        $$(".tabs button").forEach((x) => x.classList.remove("on"));
-        b.classList.add("on");
-        $$(".support-pane").forEach((p) => p.classList.remove("on"));
-        const pane = $("#tab-" + b.dataset.tab);
-        if (pane) pane.classList.add("on");
-      })
-    );
-    $("#btnEditCancel") && $("#btnEditCancel").addEventListener("click", () => $("#editMask").classList.remove("open"));
-    $("#editMask") &&
-      $("#editMask").addEventListener("click", (e) => {
-        if (e.target === $("#editMask")) $("#editMask").classList.remove("open");
+    $("#btnSave")?.addEventListener("click", onSave);
+    $("#btnSaveHome")?.addEventListener("click", () => {
+      const homeNote = $("#noteInputHome");
+      const moodNote = $("#noteInput");
+      if (homeNote && moodNote) moodNote.value = homeNote.value;
+      onSave();
+    });
+    $("#btnSkip")?.addEventListener("click", onSkip);
+    $("#wxBtn")?.addEventListener("click", requestWeather);
+    $("#noiseGoHome")?.addEventListener("click", () => showPage("noise"));
+    $("#calPrev")?.addEventListener("click", () => { calCursor.m--; if (calCursor.m < 0) { calCursor.m = 11; calCursor.y--; } renderHistoryBits(); });
+    $("#calNext")?.addEventListener("click", () => { calCursor.m++; if (calCursor.m > 11) { calCursor.m = 0; calCursor.y++; } renderHistoryBits(); });
+    $$(".tabs button").forEach((b) => b.addEventListener("click", () => {
+      $$(".tabs button").forEach((x) => x.classList.toggle("on", x === b));
+      $$(".support-pane").forEach((p) => p.classList.toggle("on", p.id === "tab-" + b.dataset.tab));
+    }));
+    $("#btnEditCancel")?.addEventListener("click", () => { $("#editMask")?.classList.remove("open"); editId = null; });
+    $("#btnEditSave")?.addEventListener("click", () => {
+      const e = state.entries.find((x) => x.id === editId);
+      if (e) {
+        e.mood = e._editMood || e.mood;
+        e.note = ($("#editNote")?.value || "").trim();
+        save();
+        renderHistoryBits();
+        toast("改好咗");
+      }
+      $("#editMask")?.classList.remove("open");
+      editId = null;
+    });
+    $("#noisePlay")?.addEventListener("click", toggleNoise);
+    $("#noisePrev")?.addEventListener("click", () => {
+      const i = NOISES.findIndex((n) => n.id === noise.id);
+      noise.id = NOISES[(i - 1 + NOISES.length) % NOISES.length].id;
+      renderNoiseGrid();
+      if (noise.playing) startNoise(NOISES.find((n) => n.id === noise.id).kind);
+    });
+    $("#noiseNext")?.addEventListener("click", () => {
+      const i = NOISES.findIndex((n) => n.id === noise.id);
+      noise.id = NOISES[(i + 1) % NOISES.length].id;
+      renderNoiseGrid();
+      if (noise.playing) startNoise(NOISES.find((n) => n.id === noise.id).kind);
+    });
+    $("#noiseFav")?.addEventListener("click", () => {
+      noise.fav = !noise.fav;
+      $("#noiseFav").textContent = noise.fav ? "♥" : "♡";
+    });
+    $("#noiseSeek")?.addEventListener("input", (ev) => {
+      noise.elapsed = Number(ev.target.value) || 0;
+      updateNoiseUI();
+    });
+    $("#noiseTimerChip")?.addEventListener("click", () => {
+      const opts = [300, 600, 900, 1800];
+      const i = opts.indexOf(noise.duration);
+      noise.duration = opts[(i + 1) % opts.length];
+      if ($("#noiseSeek")) $("#noiseSeek").max = String(noise.duration);
+      updateNoiseUI();
+    });
+    $("#todoAdd")?.addEventListener("click", () => {
+      const text = prompt("寫低一件細細嘅事", "休息五分鐘");
+      if (!text) return;
+      state.todos.push({ id: "t" + Date.now(), text: text.trim(), mins: 0, icon: "✨", done: false });
+      save();
+      renderTodos();
+    });
+    $("#optAutoPeriod")?.addEventListener("change", (ev) => {
+      state.settings.autoPeriod = !!ev.target.checked;
+      save();
+      renderCabinChrome();
+    });
+    $("#catHotspot")?.addEventListener("click", () => playPurr());
+    const muteBtn = $("#purrMute");
+    if (muteBtn) {
+      muteBtn.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        purrMuted = !purrMuted;
+        if (purrMuted) stopPurrSound();
+        else if (purrOn) purrLoop();
+        updatePurrMuteBtn();
       });
-    $("#btnEditSave") &&
-      $("#btnEditSave").addEventListener("click", () => {
-        if (!editId || !selectedMood) return;
-        const entry = state.entries.find((e) => e.id === editId);
-        if (!entry) return;
-        entry.mood = selectedMood;
-        entry.note = (($("#editNote") && $("#editNote").value) || "").trim();
-        save(state);
-        $("#editMask").classList.remove("open");
-        renderHistory();
-        renderHomeCalendar();
-        toast("已改好");
-      });
-
-    if (state.entries.some((e) => e.date === todayKey())) {
-      const qh = $("#questHint");
-      if (qh) qh.textContent = "今日已經寫過。想再寫一句都可以。";
-      showReminder();
     }
   }
 
-  // Public API for homepage shell
-  window.__jingxin = {
-    openSheet,
-    refresh() {
-      state = load();
-      renderOrbs();
-      renderHistory();
-      renderHomeCalendar();
-    },
-    showPage,
-  };
+  function refresh() {
+    state = load();
+    if ($("#optAutoPeriod")) $("#optAutoPeriod").checked = state.settings.autoPeriod !== false;
+    renderCabinChrome();
+    renderMoodButtons($("#moodRowHome"), selectedMood, pickMood);
+    renderMoodButtons($("#moodRow"), selectedMood, pickMood);
+    renderOrbs();
+    showReminder();
+    updateQuestHint();
+    renderSupport();
+    renderHistoryBits();
+    renderTodos();
+    renderCustom();
+    renderUnlocks();
+    renderNoiseGrid();
+    updateNoiseUI();
+    loadDefaultWeather();
+  }
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", wire);
-  else wire();
+  const closeBtn = $("#jingxinClose");
+  const closeGlobal = document.getElementById("jingxinCloseGlobal");
+  function requestClose() {
+    try {
+      if (window.__jingxinClose) window.__jingxinClose();
+      else {
+        const host = document.getElementById("jingxinHost");
+        if (host) {
+          host.classList.remove("open");
+          host.setAttribute("aria-hidden", "true");
+          document.body.classList.remove("jingxin-open");
+        }
+      }
+    } catch (e) {}
+  }
+  closeGlobal?.addEventListener("click", requestClose);
+  // cabin float shares id jingxinClose; bridge usually binds it
+
+  wire();
+  refresh();
+  setInterval(renderCabinChrome, 30000);
+  window.__jingxin = {
+    refresh,
+    showPage,
+    storeKey: STORE_KEY,
+    setPeriod(key) {
+      state.settings.autoPeriod = false;
+      state.settings.forcePeriod = key;
+      renderCabinChrome();
+    },
+    playPurr,
+    setRainFx,
+  };
 })();

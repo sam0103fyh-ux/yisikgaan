@@ -1,298 +1,1262 @@
-/* 靜心小屋 — 所有樣式只限 #jingxinHost 入面，唔影響首頁 */
+/* 靜心小屋 — local only, scoped under #jingxinHost */
 #jingxinHost{
-  --bg:#F6F0E6;
-  --paper:#FFF9F1;
-  --card:#FFFCF8;
-  --ink:#4E4036;
-  --muted:#9A8878;
-  --line:#EFE4D6;
-  --green:#8FBF9A;
-  --green-soft:#C9E4CF;
-  --shadow:0 6px 18px rgba(120,90,60,.07);
-  --nav-h:70px;
-  --safe-b:env(safe-area-inset-bottom,0px);
-  position:fixed;inset:0;z-index:90;display:none;background:#1b1620;
-  color:var(--ink);font-size:17px;line-height:1.5;text-align:left;
-  font-family:system-ui,-apple-system,"PingFang HK","Noto Sans CJK TC",sans-serif;
+  --bg:#F6E2C4; --card:#FBF0DC; --ink:#4A3F36; --muted:#8A7B6C; --line:#E5C9A4;
+  --pink:#B5657A; --green-soft:#C9E4CF; --radius:18px; --shadow:0 6px 18px rgba(120,90,60,.08);
+  --nav-h:72px; --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+  font-family:system-ui,-apple-system,"PingFang HK","Noto Sans TC",sans-serif; color:var(--ink);
 }
-#jingxinHost.open{display:block}
-#jingxinHost *,#jingxinHost *::before,#jingxinHost *::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-#jingxinHost #jingxinApp{height:100%}
-#jingxinHost .app{position:relative;height:100%;max-width:430px;margin:0 auto;display:flex;flex-direction:column;background:linear-gradient(180deg,#FBF5EC 0%,#F6EEE3 100%);box-shadow:0 0 40px #0008;overflow:hidden}
-#jingxinHost .page{flex:1;min-height:0;overflow:auto;padding:4px 16px calc(var(--nav-h) + var(--safe-b) + 22px)}
-#jingxinHost .page.hidden{display:none}
+#jingxinHost *{box-sizing:border-box}
+#jingxinApp .app{height:100%;max-width:430px;margin:0 auto;display:flex;flex-direction:column;background:var(--bg);position:relative;overflow:hidden}
+#jingxinApp .jx-backbar{flex:0 0 auto;padding:calc(8px + var(--safe-t)) 14px 4px;display:flex;z-index:5}
+#jingxinApp .jx-backbar .jx-close{position:static;border:0;border-radius:999px;padding:8px 16px;background:#4A3F36;color:#FFF9F1;font:700 15px system-ui,"PingFang HK",sans-serif;cursor:pointer;min-height:40px}
+#jingxinApp .page{flex:1;min-height:0;overflow:auto;padding:0 14px calc(var(--nav-h) + var(--safe-b) + 12px);-webkit-overflow-scrolling:touch}
+#jingxinApp .page.hidden{display:none}
+#jingxinApp .topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:6px 0 10px}
+#jingxinApp .greet .date{font-size:.85rem;color:var(--muted);font-weight:600}
+#jingxinApp .greet h1{margin:2px 0 4px;font-size:1.35rem;font-weight:800;letter-spacing:.04em}
+#jingxinApp .greet .soft,#jingxinApp .soft-hint{margin:0;color:var(--muted);font-size:.9rem;line-height:1.45}
+#jingxinApp .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);margin-bottom:12px}
+#jingxinApp .card h2{margin:0 0 10px;font-size:1.05rem;font-weight:700}
+#jingxinApp .quest{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#jingxinApp .quest .title{font-weight:700;font-size:1.05rem}
+#jingxinApp .quest .hint{color:var(--muted);font-size:.88rem;margin-top:4px}
+#jingxinApp button.btn{all:unset;display:inline-block;border-radius:999px;padding:12px 18px;font-size:.95rem;font-weight:700;cursor:pointer;text-align:center;box-sizing:border-box;min-height:44px}
+#jingxinApp .btn-primary{background:linear-gradient(180deg,#F3C1C8,#E8A0AE);color:#6A2A3A}
+#jingxinApp .btn-soft{background:var(--green-soft);color:#2F5538}
+#jingxinApp .btn-ghost{background:#F0E8DC;color:var(--ink)}
+#jingxinApp .reminder .label{font-size:.8rem;color:var(--muted);font-weight:600;margin-bottom:6px}
+#jingxinApp .reminder .line{font-size:1.02rem;line-height:1.5;font-weight:600}
 
-/* 返首頁：自己一行，唔遮日期、標題、天氣 */
-#jingxinHost .jx-backbar{flex:0 0 auto;display:flex;padding:calc(6px + env(safe-area-inset-top)) 16px 2px}
-#jingxinHost .jx-backbar .jx-close{position:static;border:0;border-radius:999px;padding:5px 13px;min-height:32px;background:#EFE4D6;color:#5A4838;font:700 15px system-ui,-apple-system,"PingFang HK",sans-serif;cursor:pointer}
-
-/* 頂部：日期左、天氣卡右 */
-#jingxinHost .toprow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 2px 8px}
-#jingxinHost .top-left{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}
-#jingxinHost .top-left .jx-close{position:static;border:0;border-radius:999px;padding:5px 11px;min-height:32px;background:#EFE4D6;color:#5A4838;font:700 15px system-ui,-apple-system,"PingFang HK",sans-serif;cursor:pointer}
-#jingxinHost .date{color:#8C7A69;font-size:15px;letter-spacing:.04em}
-#jingxinHost .date::before{content:"🍃";font-size:13px;margin-right:5px;opacity:.8}
-#jingxinHost .wx{display:flex;align-items:center;gap:8px;min-width:118px;max-width:190px;background:linear-gradient(160deg,#E6F1F7,#F6FBFD);border:1px solid #D8E8F0;border-radius:18px;padding:8px 12px;box-shadow:var(--shadow);cursor:pointer;text-align:left;color:var(--ink);font-family:inherit}
-#jingxinHost .wx .icon{font-size:24px;line-height:1}
-#jingxinHost .wx .place{font-size:13px;color:#6F7F88;line-height:1.2}
-#jingxinHost .wx .temp{font-size:22px;font-weight:700;line-height:1.15;color:#4A3F36}
-#jingxinHost .wx.need{background:#FFF6EC;border-color:#F0DFC8}
-#jingxinHost .wx.need .temp{font-size:14px;font-weight:600;color:#8A6A4A}
-#jingxinHost .wx.need .place{font-size:12px}
-
-#jingxinHost .greet{margin:0 2px 6px}
-#jingxinHost .greet h1,#jingxinHost h1{margin:0;font-size:27px;font-weight:700;letter-spacing:.06em;color:#4A3A2E;line-height:1.25}
-#jingxinHost .greet .soft{margin:4px 0 0;color:#A0786E;font-size:15px}
-#jingxinHost .soft-heart{color:#E8A0A0}
-#jingxinHost .topbar{margin:6px 2px 14px}
-#jingxinHost .topbar .date{margin-bottom:2px}
-
-/* 小屋大圖 */
-#jingxinHost .cabin-wrap{position:relative;border-radius:22px;overflow:hidden;box-shadow:0 8px 22px rgba(120,90,60,.12);background:#EADFC8;aspect-ratio:2.2/1;margin:0 0 8px;border:0}
-#jingxinHost .cabin-wrap img{width:100%;height:100%;object-fit:cover;object-position:center 58%;display:block;aspect-ratio:auto;filter:none}
-#jingxinHost .cabin-heart{position:absolute;left:46%;top:46%;font-size:30px;opacity:0;pointer-events:none;transform:translate(-50%,0) scale(.6)}
+/* Cabin stage: reference image + HTML layers (plaque / date / weather) */
+#jingxinHost .cabin-stage{position:relative;border-radius:22px;overflow:hidden;margin:4px 0 10px;background:#EADFC8;aspect-ratio:970/755;max-height:42vh;box-shadow:0 8px 22px rgba(120,90,60,.12)}
+#jingxinHost .cabin-scene{width:100%;height:100%;object-fit:cover;object-position:center 40%;display:block}
+#jingxinHost .cabin-date{position:absolute;left:10px;top:10px;z-index:3;background:rgba(74,63,54,.88);color:#FFF9F1;border-radius:14px;padding:8px 12px;max-width:46%;backdrop-filter:none;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+#jingxinHost .cabin-time{font:800 1.35rem/1.1 system-ui,"PingFang HK",sans-serif;letter-spacing:.02em}
+#jingxinHost .cabin-day{font:600 .78rem/1.3 system-ui,"PingFang HK",sans-serif;opacity:.92;margin-top:2px}
+#jingxinHost .cabin-soft{font:500 .72rem/1.3 system-ui,"PingFang HK",sans-serif;opacity:.8;margin-top:2px}
+#jingxinHost .cabin-wx{position:absolute;right:10px;top:10px;z-index:3;display:flex;align-items:center;gap:8px;border:0;border-radius:16px;padding:8px 10px;background:rgba(255,252,248,.94);color:var(--ink);cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.12);max-width:48%;text-align:left;min-height:52px}
+#jingxinHost .cabin-wx .wx-icon{font-size:1.4rem;line-height:1}
+#jingxinHost .cabin-wx .wx-temp{font-weight:800;font-size:.95rem}
+#jingxinHost .cabin-wx .wx-place{font-size:.72rem;color:var(--muted);margin-top:1px}
+#jingxinHost .cabin-wx.need{background:#FFF3E8}
+#jingxinHost .cabin-plaque{position:absolute;left:4%;top:18%;z-index:4;width:min(38%,168px);pointer-events:none}
+#jingxinHost .cabin-plaque .plaque-wood{background:linear-gradient(180deg,#C49A6C,#A67C52 55%,#8B6340);border-radius:12px;padding:8px 10px 10px;box-shadow:0 6px 14px rgba(40,20,8,.35), inset 0 1px 0 rgba(255,230,200,.35), inset 0 -2px 0 rgba(60,30,10,.25);border:2px solid #6E4A2E}
+#jingxinHost .cabin-plaque img{display:block;width:100%;height:auto;filter:drop-shadow(0 1px 0 rgba(255,255,255,.25)) drop-shadow(0 -1px 0 rgba(40,20,8,.35));mix-blend-mode:normal}
+#jingxinHost .cabin-plaque.hide{display:none}
+#jingxinHost .cabin-heart{position:absolute;left:42%;top:58%;font-size:30px;opacity:0;pointer-events:none;transform:translate(-50%,0) scale(.6);z-index:5}
 #jingxinHost .cabin-heart.show{animation:jxHeartPop 1.4s ease forwards}
-@keyframes jxHeartPop{
-  0%{opacity:0;transform:translate(-50%,10px) scale(.5)}
-  25%{opacity:1;transform:translate(-50%,-8px) scale(1.15)}
-  70%{opacity:1;transform:translate(-50%,-28px) scale(1)}
-  100%{opacity:0;transform:translate(-50%,-48px) scale(.85)}
+@keyframes jxHeartPop{0%{opacity:0;transform:translate(-50%,8px) scale(.5)}30%{opacity:1;transform:translate(-50%,-10px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-28px) scale(.9)}}
+#jingxinHost .lantern-badge{position:absolute;left:12px;bottom:12px;z-index:4;background:rgba(74,63,54,.9);color:#FFE9C4;border-radius:999px;padding:6px 12px;font:700 .8rem system-ui;display:none}
+#jingxinHost .lantern-badge.on{display:inline-block}
+#jingxinHost .home-scroll{padding-bottom:4px}
+
+/* Moods */
+#jingxinApp .moods{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between}
+#jingxinApp .moods-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#jingxinApp .mood-btn{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px;border-radius:16px;border:2px solid transparent;box-sizing:border-box;text-align:center}
+#jingxinApp .mood-btn.on{border-color:#8B6340;background:#FFF5E8;box-shadow:0 0 0 1px #C49A6C44}
+#jingxinApp .mood-btn img,#jingxinApp .mood-btn .face-fallback{width:64px;height:64px;border-radius:16px;object-fit:cover;background:#F0E8DC}
+#jingxinApp .mood-btn .mlabel{font:700 .85rem/1.2 system-ui,"PingFang HK",sans-serif;color:var(--ink)}
+#jingxinApp .mood-btn .meng{font:500 .68rem system-ui;color:var(--muted)}
+#jingxinApp .note-wrap input{width:100%;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font:500 1rem system-ui,"PingFang HK",sans-serif;background:#FFF;color:var(--ink)}
+#jingxinApp .sheet-actions{display:flex;gap:10px;margin-top:12px}
+#jingxinApp .sheet-actions .btn{flex:1;text-align:center}
+
+/* Orbs / calendar / summary — keep familiar */
+#jingxinApp .orbs{display:flex;align-items:center;gap:10px}
+#jingxinApp .orbs .bar{flex:1;height:10px;background:#F0E8DC;border-radius:999px;overflow:hidden}
+#jingxinApp .orbs .fill{height:100%;width:0;background:linear-gradient(90deg,#E8C07A,#D4A017);border-radius:999px;transition:width .3s}
+#jingxinApp .orbs .count{font-weight:700;font-size:.9rem;min-width:3.5em}
+#jingxinApp .orb-row{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#jingxinApp .orb-dot{width:12px;height:12px;border-radius:50%;background:#E5C9A4}
+#jingxinApp .orb-dot.on{background:#D4A017;box-shadow:0 0 0 2px #F3E2B844}
+#jingxinApp .summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+#jingxinApp .stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:center;box-shadow:var(--shadow)}
+#jingxinApp .stat .num{font-size:1.6rem;font-weight:800}
+#jingxinApp .stat .lbl{font-size:.8rem;color:var(--muted);margin-top:4px}
+#jingxinApp .cal-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+#jingxinApp .cal-head button{all:unset;cursor:pointer;font-size:1.4rem;padding:4px 12px;color:var(--ink)}
+#jingxinApp .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:.8rem}
+#jingxinApp .cal-grid .hd{color:var(--muted);font-weight:600;padding:4px 0}
+#jingxinApp .cal-day{border-radius:10px;padding:8px 2px;min-height:36px;cursor:pointer;position:relative}
+#jingxinApp .cal-day.has{background:#FFF0E4;font-weight:700}
+#jingxinApp .cal-day .dot{width:5px;height:5px;border-radius:50%;background:var(--pink);margin:2px auto 0}
+#jingxinApp .gentle{display:none;background:#F8E8EC;color:#7A2F45;border-radius:14px;padding:12px;margin-bottom:12px;font-size:.92rem;line-height:1.45}
+#jingxinApp .gentle.show{display:block}
+#jingxinApp .entry{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+#jingxinApp .entry:last-child{border-bottom:0}
+#jingxinApp .empty{color:var(--muted);padding:8px 0}
+#jingxinApp .tabs{display:flex;gap:8px;margin-bottom:12px}
+#jingxinApp .tabs button{all:unset;box-sizing:border-box;flex:1;text-align:center;border-radius:999px;padding:10px 8px;background:#F0E8DC;color:#8A7B6C;font:700 15px system-ui,"PingFang HK",sans-serif;cursor:pointer;min-height:44px}
+#jingxinApp .tabs button.on{background:#4A3F36;color:#FFF9F1}
+#jingxinApp .support-pane{display:none}
+#jingxinApp .support-pane.on{display:block}
+#jingxinApp .support-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+#jingxinApp .support-item a{color:var(--pink);font-weight:700;text-decoration:none}
+
+/* White noise */
+#jingxinApp .noise-timer{background:#F0E8DC;border-radius:999px;padding:8px 12px;font-weight:700;font-size:.9rem;white-space:nowrap}
+#jingxinApp .noise-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
+#jingxinApp .noise-tile{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border-radius:18px;background:#F7F0E6;border:3px solid transparent;box-sizing:border-box;text-align:center}
+#jingxinApp .noise-tile.on{border-color:#E8A06A;background:#FFF5EC}
+#jingxinApp .noise-tile .nico{font-size:2rem;line-height:1}
+#jingxinApp .noise-tile .nlabel{font-weight:800;font-size:.95rem}
+#jingxinApp .noise-tile .neng{font-size:.75rem;color:var(--muted)}
+#jingxinApp .noise-progress{display:flex;align-items:center;gap:8px;margin:8px 0 12px;font-size:.8rem;color:var(--muted)}
+#jingxinApp .noise-progress input[type=range]{flex:1;accent-color:#C49A6C}
+#jingxinApp .noise-controls{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:8px}
+#jingxinApp .noise-btn{all:unset;cursor:pointer;width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#F0E8DC;font-size:1.1rem}
+#jingxinApp .noise-btn.play{width:58px;height:58px;background:#4A3F36;color:#FFF9F1;font-size:1.3rem}
+
+/* Me / todo / settings */
+#jingxinApp .gentle-todo{background:linear-gradient(180deg,#FFE8EE,#F6E2C4);border-color:#F0C8D0}
+#jingxinApp .todo-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+#jingxinApp .todo-head .pill{background:#fff;border-radius:999px;padding:4px 10px;font-size:.8rem;color:var(--pink);font-weight:700}
+#jingxinApp .todo-cat{font-size:1.6rem}
+#jingxinApp .todo-item{display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;margin-bottom:8px;background:rgba(255,255,255,.7)}
+#jingxinApp .todo-item.done{background:#F3DDE2}
+#jingxinApp .todo-item input{width:18px;height:18px;accent-color:var(--pink)}
+#jingxinApp .todo-item .ttext{flex:1;font-weight:600}
+#jingxinApp .todo-item .tmins{background:#FFF;border-radius:999px;padding:2px 8px;font-size:.75rem;color:var(--muted)}
+#jingxinApp .todo-add{width:100%;border:2px dashed #E8C4CC !important;background:transparent !important;margin-top:4px}
+#jingxinApp .setting-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-weight:600}
+#jingxinApp .setting-row:last-of-type{border-bottom:0}
+#jingxinApp .unlock-row{display:flex;flex-direction:column;gap:8px}
+#jingxinApp .unlock-item{display:flex;justify-content:space-between;padding:8px 10px;border-radius:12px;background:#F7F0E6;font-size:.9rem}
+#jingxinApp .unlock-item.on{background:#E4F0E6;font-weight:700}
+
+/* Five-tab nav */
+#jingxinHost .nav.nav-five{position:absolute;left:0;right:0;bottom:0;height:calc(var(--nav-h) + var(--safe-b));min-height:calc(68px + var(--safe-b));padding:4px 2px var(--safe-b);background:#FBF0DC;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);gap:0;z-index:20}
+#jingxinHost .nav.nav-five button{all:unset;box-sizing:border-box;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:16px;font:600 12px/1.2 system-ui,"PingFang HK",sans-serif;color:#6A584C;cursor:pointer;text-align:center}
+#jingxinHost .nav.nav-five button.on{color:#7A2F45;font-weight:800}
+#jingxinHost .nav.nav-five .ico{font-size:20px;line-height:1.1}
+#jingxinHost .nav.nav-five .nav-center .ico.plus{width:44px;height:44px;border-radius:50%;background:#8B6340;color:#FFF9F1;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;margin-top:-18px;box-shadow:0 4px 12px rgba(80,40,10,.25)}
+#jingxinHost .nav.nav-five .nav-center.on .ico.plus{background:#6A2A3A}
+
+/* Modal / toast */
+#jingxinApp .modal-mask{position:absolute;inset:0;background:rgba(30,20,15,.45);display:none;align-items:flex-end;justify-content:center;z-index:30;padding:14px}
+#jingxinApp .modal-mask.open{display:flex}
+#jingxinApp .modal{background:var(--card);border-radius:20px 20px 16px 16px;padding:18px;width:100%;max-width:400px;margin-bottom:calc(var(--nav-h) + 8px)}
+#jingxinApp .toast{position:absolute;left:50%;bottom:calc(var(--nav-h) + var(--safe-b) + 16px);transform:translateX(-50%);background:#4A3F36;color:#FFF9F1;padding:10px 16px;border-radius:999px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .25s;z-index:40;white-space:nowrap}
+#jingxinApp .toast.show{opacity:1}
+
+@media (max-height:700px){
+  #jingxinHost .cabin-stage{max-height:36vh}
+  #jingxinHost .cabin-plaque{width:min(34%,140px);top:16%}
 }
-#jingxinHost .lantern-badge{position:absolute;right:12px;bottom:12px;background:rgba(255,252,250,.92);border-radius:999px;padding:6px 12px;font-size:14px;box-shadow:var(--shadow);display:none}
-#jingxinHost .lantern-badge.on{display:inline-flex;align-items:center;gap:6px}
 
-/* 小屋入面嘅卡：蓋過首頁 .card 樣式 */
-#jingxinHost .card{all:unset;display:block;box-sizing:border-box;width:auto;max-width:none;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 14px;box-shadow:var(--shadow);margin:0 0 10px;color:var(--ink);font-family:inherit;cursor:default;overflow:visible}
-#jingxinHost .card h2{margin:0 0 10px;font-size:18px;font-weight:700;color:#4E4036;letter-spacing:.03em}
 
+/* layout fill fixes */
+#jingxinHost.open{display:flex!important;flex-direction:column;align-items:stretch}
+#jingxinHost #jingxinApp{flex:1;height:100%;min-height:0;display:flex;flex-direction:column}
+#jingxinHost #jingxinApp .app{flex:1;height:100%;min-height:0;max-height:100%;display:flex;flex-direction:column}
+#jingxinHost #jingxinApp .page{flex:1;min-height:0;overflow:auto}
+
+
+/* v9 layout polish */
+#jingxinApp .sheet-actions{display:flex;flex-direction:row;gap:10px;margin-top:14px;width:100%}
+#jingxinApp .sheet-actions .btn{flex:1 1 0;text-align:center;writing-mode:horizontal-tb;min-height:48px}
+#jingxinApp .note-wrap{width:100%;margin-top:12px}
+#jingxinApp .note-wrap input{width:100%;display:block}
+#jingxinApp .setting-row{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;width:100%;writing-mode:horizontal-tb}
+#jingxinApp .setting-row > span{flex:1;min-width:0;writing-mode:horizontal-tb;white-space:normal}
+#jingxinApp .todo-item .ttext{writing-mode:horizontal-tb;white-space:normal}
+#jingxinApp .gentle-todo #todoList{display:flex;flex-direction:column;gap:8px}
+#jingxinApp .todo-add{writing-mode:horizontal-tb;width:100%;margin-top:8px}
+#jingxinHost .cabin-date{max-width:52%;min-width:140px}
+#jingxinHost .cabin-plaque{left:3.5%;top:16%;width:min(42%,180px)}
+#jingxinApp .noise-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#jingxinApp .card.quest .left{min-width:0;flex:1}
+#jingxinApp .orbs{flex-wrap:wrap}
+#jingxinApp .card h2{writing-mode:horizontal-tb}
+
+
+/* v9e plaque + form layout */
+#jingxinHost .cabin-plaque{left:3%;top:11%;width:min(36%,152px);z-index:4}
+#jingxinHost .cabin-plaque .plaque-wood{padding:7px 8px 8px;border-radius:10px}
+#jingxinHost .cabin-date{left:8px;top:8px;max-width:58%;padding:10px 12px;z-index:5}
+#jingxinHost .cabin-date .cabin-time{font-size:1.45rem}
+#jingxinApp #page-mood .card{display:flex;flex-direction:column;gap:8px}
+#jingxinApp #page-mood .moods-grid{width:100%}
+#jingxinApp #page-mood .note-wrap,
+#jingxinApp #page-mood .sheet-actions,
+#jingxinApp #page-mood .soft-hint{display:block;width:100%;flex:0 0 auto}
+#jingxinApp #page-mood .sheet-actions{display:flex!important;flex-direction:row!important}
+#jingxinApp #page-me .setting-row{display:flex!important;flex-direction:row!important;flex-wrap:nowrap;width:100%}
+#jingxinApp #page-me .setting-row > span{flex:1 1 auto;max-width:calc(100% - 48px)}
+#jingxinApp #page-me .card h2,
+#jingxinApp #page-record .card h2,
+#jingxinApp #page-home .card h2{display:block;width:100%;writing-mode:horizontal-tb}
+#jingxinApp #page-record #lanternStatus{writing-mode:horizontal-tb}
+#jingxinApp .todo-item{flex-direction:row!important;align-items:center}
+#jingxinApp .todo-item .ttext{writing-mode:horizontal-tb;white-space:normal;flex:1}
+
+
+/* FORCE me/todo/card isolation */
+#jingxinHost #jingxinApp .card{display:block!important;flex-direction:unset!important;flex-wrap:unset!important}
+#jingxinHost #jingxinApp .card.quest{display:flex!important;flex-direction:row!important;align-items:center!important}
+#jingxinHost #jingxinApp .setting-row{display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;width:100%!important;max-width:100%!important;min-height:44px!important;height:auto!important}
+#jingxinHost #jingxinApp .setting-row > span{display:inline-block!important;width:auto!important;max-width:calc(100% - 56px)!important;white-space:normal!important;writing-mode:horizontal-tb!important;line-height:1.4!important}
+#jingxinHost #jingxinApp .todo-item{display:flex!important;flex-direction:row!important;align-items:center!important;width:100%!important;height:auto!important}
+#jingxinHost #jingxinApp .todo-item .ttext{display:block!important;flex:1!important;writing-mode:horizontal-tb!important;white-space:normal!important;width:auto!important}
+#jingxinHost #jingxinApp .todo-head{display:flex!important;flex-direction:row!important;width:100%!important}
+#jingxinHost #jingxinApp .todo-add{display:block!important;width:100%!important;writing-mode:horizontal-tb!important}
+#jingxinHost #jingxinApp #page-me .card > *{max-width:100%}
+#jingxinHost #jingxinApp label.setting-row{display:flex!important}
+
+
+/* v9h opaque covers */
+#jingxinHost .cabin-cover{position:absolute;pointer-events:none;z-index:2}
+#jingxinHost .cabin-cover-status{left:0;right:0;top:0;height:3.6%;background:#5A4636;opacity:1}
+#jingxinHost .cabin-cover-clock{left:1%;top:3.2%;width:44%;height:20%;border-radius:16px;background:#4A3F36;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+#jingxinHost .cabin-cover-wx{right:1%;top:3.2%;width:40%;height:15%;border-radius:18px;background:#FBF0DC;box-shadow:0 4px 12px rgba(0,0,0,.12)}
+/* wood patch over baked left-wall plaque (~24–48% down the reference) */
+#jingxinHost .cabin-cover-plaque{left:1.5%;top:24%;width:46%;height:26%;border-radius:14px;background:linear-gradient(160deg,#C49A6C 0%,#A67C52 40%,#8B6340 78%,#7A5534 100%);box-shadow:inset 0 1px 0 rgba(255,230,200,.28),0 5px 12px rgba(40,20,8,.28)}
+#jingxinHost .cabin-date{z-index:3;background:#4A3F36!important;opacity:1!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;left:10px;top:8px;max-width:48%;min-width:150px}
+#jingxinHost .cabin-wx{z-index:3;background:#FBF0DC!important;opacity:1!important;backdrop-filter:none!important;right:10px;top:8px}
+#jingxinHost .cabin-plaque{z-index:4;left:2.2%;top:25%;width:min(44%,178px);pointer-events:none}
+#jingxinHost .cabin-plaque .plaque-wood{background:linear-gradient(180deg,#C49A6C,#A67C52 55%,#8B6340);border-radius:12px;padding:8px 9px 10px;box-shadow:0 6px 14px rgba(40,20,8,.35), inset 0 1px 0 rgba(255,230,200,.35), inset 0 -2px 0 rgba(60,30,10,.25);border:2px solid #6E4A2E}
+#jingxinHost .cabin-plaque img{display:block;width:100%;height:auto;filter:drop-shadow(0 1px 0 rgba(255,255,255,.22)) drop-shadow(0 -1px 0 rgba(40,20,8,.4)) contrast(1.05)}
+#jingxinHost .cabin-scene{object-position:center 38%}
+
+/* noise / mood text isolation against homepage .card flex leak */
+#jingxinHost #jingxinApp .noise-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;width:100%!important}
+#jingxinHost #jingxinApp .noise-tile{all:unset;cursor:pointer;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:6px!important;padding:14px 8px!important;border-radius:18px!important;background:#F7F0E6!important;border:3px solid transparent!important;box-sizing:border-box!important;text-align:center!important;writing-mode:horizontal-tb!important;width:100%!important;min-height:96px!important}
+#jingxinHost #jingxinApp .noise-tile.on{border-color:#E8A06A!important;background:#FFF5EC!important}
+#jingxinHost #jingxinApp .noise-tile .nico,#jingxinHost #jingxinApp .noise-tile .nlabel,#jingxinHost #jingxinApp .noise-tile .neng{display:block!important;writing-mode:horizontal-tb!important;white-space:normal!important;width:100%!important;max-width:100%!important;line-height:1.25!important}
+#jingxinHost #jingxinApp .noise-tile .nlabel{font-weight:800!important;font-size:.95rem!important;color:#4A3F36!important}
+#jingxinHost #jingxinApp .noise-tile .neng{font-size:.75rem!important;color:#8A7B6C!important}
+#jingxinHost #jingxinApp .noise-progress,#jingxinHost #jingxinApp .noise-controls{display:flex!important;flex-direction:row!important;align-items:center!important;writing-mode:horizontal-tb!important;width:100%!important}
+#jingxinHost #jingxinApp #page-noise .card,#jingxinHost #jingxinApp #page-mood .card,#jingxinHost #jingxinApp #page-record .card{display:block!important;writing-mode:horizontal-tb!important}
+#jingxinHost #jingxinApp .mood-btn .mlabel,#jingxinHost #jingxinApp .mood-btn .meng{writing-mode:horizontal-tb!important;white-space:normal!important}
+
+/* v10 home layout */
+#jingxinHost #jingxinApp .page#page-home{
+  display:flex!important;flex-direction:column!important;
+  padding-left:0!important;padding-right:0!important;padding-top:0!important;
+}
+#jingxinHost #jingxinApp .page#page-home.hidden{display:none!important}
+#jingxinHost .cabin-stage{
+  width:100%!important;max-width:none!important;
+  margin:0!important;border-radius:0!important;aspect-ratio:auto!important;
+  height:33.333vh!important;max-height:33.333vh!important;min-height:33.333vh!important;
+  flex:0 0 33.333vh!important;box-shadow:none!important;position:relative;overflow:hidden;
+}
+#jingxinHost .cabin-scene{width:100%;height:100%;object-fit:cover;object-position:center 42%;display:block}
+#jingxinHost .home-scroll{
+  flex:1;min-height:0;overflow:auto;
+  padding:10px 14px calc(var(--nav-h) + var(--safe-b) + 12px);
+  -webkit-overflow-scrolling:touch;
+}
+#jingxinHost .home-block{margin-bottom:14px}
+#jingxinHost .home-h{margin:0 0 6px;font-size:1.15rem;font-weight:800;color:#4A3F36;writing-mode:horizontal-tb}
+#jingxinHost .moods-home{
+  display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;
+  gap:6px!important;width:100%!important;
+}
+#jingxinHost .moods-home .mood-btn{padding:6px 2px!important;min-width:0!important}
+#jingxinHost .moods-home .mood-btn img,
+#jingxinHost .moods-home .mood-btn .face-fallback{
+  width:100%!important;max-width:56px;height:auto;aspect-ratio:1;margin:0 auto;border-radius:14px;display:block;
+}
+#jingxinHost .moods-home .mlabel{font-size:.72rem!important;font-weight:700;writing-mode:horizontal-tb!important;white-space:nowrap}
+#jingxinHost .home-mood-note{display:flex;gap:8px;align-items:center;margin-top:10px}
+#jingxinHost .home-mood-note input{
+  flex:1;min-width:0;border:1px solid var(--line);border-radius:999px;padding:10px 14px;
+  background:#fff;font:600 14px system-ui,"PingFang HK",sans-serif;color:var(--ink);
+}
+#jingxinHost .home-noise-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:8px}
+#jingxinHost .noise-home{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px!important}
+#jingxinHost .noise-home .noise-tile{min-height:84px!important;padding:10px 4px!important}
+#jingxinHost .gentle-todo{background:linear-gradient(180deg,#F8E4D6,#F3D5C4)!important;border:0!important}
+#jingxinHost .todo-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#jingxinHost .todo-title{flex:1;margin:0!important}
+#jingxinHost .todo-lead{margin:4px 0 10px}
+#jingxinHost .pill{display:inline-flex;align-items:center;gap:4px;background:#fff;border-radius:999px;padding:4px 10px;font-size:.78rem;font-weight:700;color:#B5657A}
+#jingxinHost .cabin-date{display:none!important}
+#jingxinHost .cabin-cover{position:absolute;pointer-events:none;z-index:2}
+#jingxinHost .cabin-cover-status{left:0;right:0;top:0;height:5%;background:#5A4636}
+#jingxinHost .cabin-cover-clock{left:1%;top:4%;width:40%;height:28%;border-radius:14px;background:#6B5340}
+#jingxinHost .cabin-cover-wx{right:1%;top:3%;width:34%;height:18%;border-radius:14px;background:rgba(255,252,248,.96)}
+#jingxinHost .cabin-cover-plaque{left:1.5%;top:24%;width:42%;height:30%;border-radius:12px;background:linear-gradient(160deg,#C49A6C,#8B6340)}
+#jingxinHost .cabin-wx{
+  position:absolute;right:8px;top:8px;z-index:3;display:flex;align-items:center;gap:6px;
+  border:0;border-radius:14px;padding:6px 8px;background:rgba(255,252,248,.96)!important;color:var(--ink);
+  box-shadow:0 3px 10px rgba(0,0,0,.12);max-width:42%;min-height:0!important;
+  font:700 12px system-ui,"PingFang HK",sans-serif;cursor:pointer;text-align:left;
+}
+#jingxinHost .cabin-wx .wx-icon{font-size:1.1rem;line-height:1}
+#jingxinHost .cabin-wx .wx-body{display:flex;flex-direction:column;line-height:1.15}
+#jingxinHost .cabin-wx .wx-place{font-size:.7rem;color:var(--muted);font-weight:600}
+#jingxinHost .cabin-wx .wx-temp{font-size:.95rem;font-weight:800}
+#jingxinHost .cabin-wx .wx-desc{font-size:.68rem;color:var(--muted)}
+#jingxinHost .cabin-plaque{z-index:4;left:2%;top:25%;width:min(40%,150px);position:absolute;pointer-events:none}
+#jingxinHost .cabin-plaque .plaque-wood{
+  background:linear-gradient(180deg,#C49A6C,#A67C52 55%,#8B6340);border-radius:10px;padding:7px 8px 8px;
+  box-shadow:0 5px 12px rgba(40,20,8,.35), inset 0 1px 0 rgba(255,230,200,.35), inset 0 -2px 0 rgba(60,30,10,.28);
+  border:2px solid #6E4A2E;
+}
+#jingxinHost .cabin-plaque img{
+  display:block;width:100%;height:auto;
+  filter:sepia(.35) saturate(.85) brightness(.92) contrast(1.08) drop-shadow(0 1px 0 rgba(255,255,255,.2)) drop-shadow(0 -1px 0 rgba(40,20,8,.45));
+}
+#jingxinHost .custom-group{margin-bottom:12px}
+#jingxinHost .custom-label{font-weight:700;margin-bottom:6px;font-size:.9rem}
+#jingxinHost .chip-row{display:flex;flex-wrap:wrap;gap:8px}
+#jingxinHost .chip{all:unset;cursor:pointer;box-sizing:border-box;padding:8px 12px;border-radius:999px;background:#F0E8DC;color:#4A3F36;font:700 14px system-ui,"PingFang HK",sans-serif;border:2px solid transparent}
+#jingxinHost .chip.on{background:#FFF5EC;border-color:#E8A06A}
+#jingxinHost .sit-scenes{display:flex;flex-direction:column;gap:8px;margin:10px 0 14px}
+#jingxinHost .sit-scene-row{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:12px;background:#F7F0E6;font-weight:600}
+#jingxinHost .nav-five .nav-center .ico{
+  width:52px;height:52px;border-radius:50%;background:#C4A484;color:#fff;
+  display:flex;align-items:center;justify-content:center;margin:-18px auto 2px;
+  box-shadow:0 6px 14px rgba(120,90,60,.25);font-size:1.35rem;
+}
+#jingxinHost .meng,#jingxinHost .neng{display:none!important}
+@media (max-height:700px){
+  #jingxinHost .cabin-stage{height:33.333vh!important;max-height:33.333vh!important;min-height:33.333vh!important}
+}
+/* v10b warm paper + full-bleed cabin */
+#jingxinHost{
+  --bg:#F6E2C4 !important;
+  --card:#FBF0DC !important;
+  --line:#E5C9A4 !important;
+  background:#F6E2C4 !important;
+}
+#jingxinHost #jingxinApp,
+#jingxinHost #jingxinApp .app,
+#jingxinHost #jingxinApp .page,
+#jingxinHost #jingxinApp .jx-backbar,
+#jingxinHost #jingxinApp .home-scroll{
+  background:#F6E2C4 !important;
+}
+#jingxinHost #jingxinApp .card,
+#jingxinHost #jingxinApp .stat{
+  background:#FBF0DC !important;
+  border-color:#E5C9A4 !important;
+}
+#jingxinHost #jingxinApp .nav.nav-five{
+  background:#F8E8D0 !important;
+  border-top:1px solid #E5C9A4;
+}
+#jingxinHost #jingxinApp .page#page-home{
+  display:flex !important;
+  flex-direction:column !important;
+  padding:0 !important;
+  background:#F6E2C4 !important;
+}
+#jingxinHost .cabin-stage{
+  width:100% !important;
+  max-width:none !important;
+  margin:0 !important;
+  padding:0 !important;
+  border-radius:0 !important;
+  aspect-ratio:auto !important;
+  height:33.333vh !important;
+  max-height:33.333vh !important;
+  min-height:33.333vh !important;
+  flex:0 0 33.333vh !important;
+  box-shadow:none !important;
+  position:relative;
+  overflow:hidden;
+  background:#E8D2AE;
+}
+#jingxinHost .gentle-todo{
+  background:linear-gradient(180deg,#F3D5B0,#F8E4C4) !important;
+  border:0 !important;
+}
+#jingxinHost .noise-tile{background:#F3E2C4 !important}
+#jingxinHost .noise-tile.on{background:#F8E8D0 !important;border-color:#E8A06A !important}
+#jingxinHost .noise-timer{background:#EED7B0 !important}
+#jingxinHost .todo-item{background:#FFF6E8 !important}
+#jingxinHost .chip{background:#EED7B0 !important}
+#jingxinHost .chip.on{background:#F8E8D0 !important}
+
+
+/* === v11: reference plaque in art, no covers, cabin flush top, visual custom === */
+#jingxinHost #jingxinApp .app{padding-top:0!important}
+#jingxinHost .jx-close-float,
+#jingxinHost .jx-close-global{
+  position:absolute;left:8px;top:8px;z-index:12;
+  border:0;border-radius:999px;padding:6px 10px;min-height:32px;min-width:32px;
+  background:rgba(74,63,54,.72);color:#FFF9F1;
+  font:700 13px system-ui,"PingFang HK",sans-serif;cursor:pointer;
+  backdrop-filter:blur(4px);box-shadow:0 2px 8px rgba(0,0,0,.2);
+}
+#jingxinHost .jx-close-global{position:fixed;left:max(8px, calc(50% - 215px + 8px));top:8px}
+#jingxinHost .cabin-cover{display:none!important}
+#jingxinHost .cabin-plaque{display:none!important}
+#jingxinHost .home-mood-note{display:none!important}
+#jingxinHost .cabin-stage{
+  width:100%!important;max-width:none!important;margin:0!important;padding:0!important;
+  border-radius:0!important;aspect-ratio:auto!important;
+  height:33.333vh!important;max-height:33.333vh!important;min-height:33.333vh!important;
+  flex:0 0 33.333vh!important;box-shadow:none!important;overflow:hidden;position:relative;
+  background:#E8D2AE;
+}
+#jingxinHost .cabin-scene{
+  width:100%;height:100%;object-fit:cover;object-position:center top;display:block;
+}
+#jingxinHost .cabin-wx{
+  position:absolute;right:8px;top:8px;z-index:6;
+  display:flex;align-items:center;gap:6px;border:0;cursor:pointer;
+  border-radius:999px;padding:5px 9px 5px 7px;
+  background:rgba(251,240,220,.92)!important;
+  box-shadow:0 2px 8px rgba(60,40,20,.16);
+  max-width:46%;
+}
+#jingxinHost .cabin-wx .wx-icon{font-size:1rem;line-height:1}
+#jingxinHost .cabin-wx .wx-body{display:flex;flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:4px;line-height:1.1}
+#jingxinHost .cabin-wx .wx-place{font-size:.68rem;color:#8A7B6C;font-weight:700}
+#jingxinHost .cabin-wx .wx-temp{font-size:.82rem;font-weight:800;color:#4A3F36}
+#jingxinHost .cabin-wx .wx-desc{font-size:.68rem;color:#8A7B6C}
+#jingxinHost .cabin-chars{
+  position:absolute;left:0;right:0;bottom:0;height:58%;pointer-events:none;z-index:3;
+}
+#jingxinHost .cabin-person{
+  position:absolute;left:28%;bottom:0;height:96%;width:auto;max-width:42%;
+  object-fit:contain;object-position:bottom center;filter:drop-shadow(0 2px 4px rgba(0,0,0,.15));
+}
+#jingxinHost .cabin-cat{
+  position:absolute;right:8%;bottom:2%;height:42%;width:auto;max-width:28%;
+  object-fit:contain;object-position:bottom center;filter:drop-shadow(0 2px 3px rgba(0,0,0,.12));
+}
+#jingxinHost .chip.chip-visual{
+  display:inline-flex;flex-direction:column;align-items:center;gap:4px;
+  padding:6px 8px;border-radius:14px;min-width:64px;
+}
+#jingxinHost .chip.chip-visual img{
+  width:56px;height:56px;object-fit:contain;border-radius:10px;background:#F6E2C4;
+  image-rendering:pixelated;
+}
+#jingxinHost .chip.chip-visual span{font-size:.72rem;font-weight:700}
+#jingxinHost #page-home .home-scroll{
+  flex:1;min-height:0;overflow:auto;padding:10px 14px calc(var(--nav-h) + var(--safe-b) + 18px);
+}
+#jingxinHost .moods-home .mood{
+  font-size:.72rem;padding:8px 2px;min-width:0;
+}
+#jingxinHost .moods-home .mood .lab{
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;
+  font-size:.68rem;
+}
+@media (max-width:380px){
+  #jingxinHost .moods-home .mood .lab{font-size:.62rem;letter-spacing:-.02em}
+}
+#jingxinHost .nav.nav-five{z-index:20}
+#jingxinHost .home-noise{padding-bottom:8px}
+#jingxinHost .noise-home{margin-bottom:4px}
+
+
+/* v11b char align + wx chip covers residual weather ghost */
+#jingxinHost .cabin-wx{
+  right:6px!important;top:6px!important;
+  max-width:52%!important;
+  padding:6px 10px!important;
+  border-radius:14px!important;
+  background:rgba(251,240,220,.96)!important;
+}
+#jingxinHost .cabin-wx .wx-body{
+  display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;
+  gap:3px 6px!important;align-items:center!important;
+}
+#jingxinHost .cabin-person{
+  left:18%!important;bottom:-2%!important;height:78%!important;max-width:48%!important;
+  z-index:4;
+}
+#jingxinHost .cabin-cat{
+  left:48%!important;right:auto!important;bottom:1%!important;height:36%!important;max-width:32%!important;
+  z-index:5;
+}
+#jingxinHost .cabin-chars{height:62%!important;z-index:4}
+
+/* v11c hide double chars — baked reference characters kept; custom chips still update for future composite */
+#jingxinHost .cabin-chars{display:none!important}
+#jingxinHost .cabin-wx .wx-body{flex-wrap:nowrap!important}
+#jingxinHost .cabin-wx .wx-place::after{content:" ";}
+
+
+/* ===== v14 overlay-first：底圖固定 cabin-raw，時段／天氣／木牌用疊層 ===== */
+#jingxinHost .cabin-stage{
+  width:100%!important;max-width:none!important;margin:0!important;border-radius:0!important;
+  aspect-ratio:auto!important;height:33.333vh!important;max-height:33.333vh!important;min-height:33.333vh!important;
+  flex:0 0 33.333vh!important;box-shadow:none!important;position:relative;overflow:hidden;background:#E8D5B8;
+}
+#jingxinHost .cabin-scene{
+  width:100%;height:100%;object-fit:cover;object-position:center 28%;display:block;pointer-events:none;
+  user-select:none;-webkit-user-drag:none;
+}
+#jingxinHost .cabin-period-veil{
+  position:absolute;z-index:2;pointer-events:none;
+  /* 只罩窗外區域，唔遮左上時間／右上天氣／木牌字 */
+  left:34%;top:2%;right:2%;bottom:38%;
+  border-radius:8px;
+  background:transparent;transition:background .8s ease,opacity .8s ease;opacity:1;
+}
+#jingxinHost .cabin-stage[data-period="morning"] .cabin-period-veil{
+  background:
+    linear-gradient(180deg, rgba(255,190,110,.42) 0%, rgba(255,220,160,.22) 38%, transparent 62%),
+    radial-gradient(ellipse at 72% 26%, rgba(255,240,190,.35), transparent 52%),
+    linear-gradient(90deg, rgba(255,200,140,.12), transparent 40%);
+}
+#jingxinHost .cabin-stage[data-period="midday"] .cabin-period-veil{background:transparent}
+#jingxinHost .cabin-stage[data-period="dusk"] .cabin-period-veil{
+  background:
+    linear-gradient(180deg, rgba(255,120,60,.32) 0%, rgba(180,60,40,.18) 40%, rgba(40,20,30,.12) 70%, transparent 100%),
+    radial-gradient(ellipse at 72% 28%, rgba(255,140,60,.28), transparent 50%);
+}
+#jingxinHost .cabin-stage[data-period="night"] .cabin-period-veil{
+  background:
+    linear-gradient(180deg, rgba(10,18,48,.55) 0%, rgba(20,28,60,.42) 45%, rgba(30,24,40,.28) 100%),
+    radial-gradient(ellipse at 70% 25%, rgba(60,90,160,.2), transparent 50%);
+}
+
+/* FX layers */
+#jingxinHost .cabin-fx{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+#jingxinHost .fx-rain,#jingxinHost .fx-fog,#jingxinHost .fx-wind,#jingxinHost .fx-lake,#jingxinHost .fx-fireflies{position:absolute;inset:0;opacity:0;transition:opacity .6s}
+#jingxinHost .cabin-stage.fx-rain-on .fx-rain{opacity:.55}
+#jingxinHost .cabin-stage.fx-fog-on .fx-fog{opacity:.4}
+#jingxinHost .cabin-stage.fx-wind-on .fx-wind{opacity:.35}
+#jingxinHost .cabin-stage.fx-lake-on .fx-lake{opacity:.5}
+#jingxinHost .cabin-stage[data-period="night"] .fx-fireflies{opacity:.85}
+#jingxinHost .fx-rain{
+  background:repeating-linear-gradient(185deg, transparent 0 14px, rgba(200,220,255,.35) 14px 15px, transparent 15px 28px);
+  animation:jxRain 0.7s linear infinite;
+}
+@keyframes jxRain{from{transform:translateY(-20px)}to{transform:translateY(20px)}}
+#jingxinHost .fx-fog{
+  background:radial-gradient(ellipse at 50% 80%, rgba(255,255,255,.35), transparent 60%),
+    linear-gradient(180deg, transparent 40%, rgba(230,235,240,.25) 100%);
+  animation:jxFog 8s ease-in-out infinite alternate;
+}
+@keyframes jxFog{from{transform:translateX(-3%)}to{transform:translateX(3%)}}
+#jingxinHost .fx-wind{
+  background:linear-gradient(105deg, transparent 40%, rgba(255,255,255,.12) 50%, transparent 60%);
+  background-size:200% 100%;animation:jxWind 3.5s linear infinite;
+}
+@keyframes jxWind{from{background-position:100% 0}to{background-position:-100% 0}}
+#jingxinHost .fx-lake{
+  background:radial-gradient(ellipse at 68% 48%, rgba(180,220,255,.2), transparent 28%);
+  animation:jxLake 2.8s ease-in-out infinite;
+}
+@keyframes jxLake{0%,100%{opacity:.35;transform:scale(1)}50%{opacity:.7;transform:scale(1.04)}}
+#jingxinHost .fx-fireflies i{
+  position:absolute;width:4px;height:4px;border-radius:50%;
+  background:#ffe9a0;box-shadow:0 0 6px 2px rgba(255,230,120,.8);
+  animation:jxFly 4s ease-in-out infinite;
+}
+#jingxinHost .fx-fireflies i:nth-child(1){left:58%;top:28%;animation-delay:0s}
+#jingxinHost .fx-fireflies i:nth-child(2){left:66%;top:36%;animation-delay:.7s}
+#jingxinHost .fx-fireflies i:nth-child(3){left:72%;top:24%;animation-delay:1.4s}
+#jingxinHost .fx-fireflies i:nth-child(4){left:62%;top:42%;animation-delay:2.1s}
+#jingxinHost .fx-fireflies i:nth-child(5){left:78%;top:32%;animation-delay:1.1s}
+#jingxinHost .fx-fireflies i:nth-child(6){left:70%;top:44%;animation-delay:2.8s}
+@keyframes jxFly{0%,100%{opacity:.2;transform:translate(0,0)}50%{opacity:1;transform:translate(6px,-8px)}}
+
+/* 原檔標誌疊喺原圖木牌上 */
+#jingxinHost .cabin-plaque-logo{
+  position:absolute;z-index:4;pointer-events:none;
+  left:1.6%;top:24.2%;width:20.5%;height:16%;
+  display:flex;align-items:center;justify-content:center;
+  padding:2% 3%;box-sizing:border-box;
+}
+#jingxinHost .cabin-plaque-logo img{
+  display:block;width:100%;height:auto;max-height:100%;object-fit:contain;
+  mix-blend-mode:multiply;
+  filter:drop-shadow(0 1px 0 rgba(255,240,210,.35)) drop-shadow(0 2px 3px rgba(40,20,8,.35)) contrast(1.05) saturate(.95);
+  opacity:.92;
+}
+
+/* 時鐘／天氣 HTML 蓋住原圖 UI 區 */
+#jingxinHost .cabin-date{
+  position:absolute;left:6px;top:6px;z-index:5;
+  background:rgba(74,63,54,.96);color:#FFF9F1;border-radius:14px;
+  padding:10px 12px;max-width:52%;min-width:168px;min-height:72px;
+  box-shadow:0 4px 12px rgba(0,0,0,.22);
+}
+#jingxinHost .cabin-time{font:800 1.25rem/1.15 system-ui,"PingFang HK","Noto Sans TC",sans-serif;letter-spacing:.02em}
+#jingxinHost .cabin-day{font:600 .875rem/1.35 system-ui,"PingFang HK","Noto Sans TC",sans-serif;opacity:.95;margin-top:2px}
+#jingxinHost .cabin-soft{font:500 .875rem/1.35 system-ui,"PingFang HK","Noto Sans TC",sans-serif;opacity:.88;margin-top:2px}
+#jingxinHost .cabin-wx{
+  position:absolute;right:6px;top:6px;z-index:5;
+  display:flex;align-items:center;border:0;border-radius:14px;
+  padding:10px 12px;min-height:48px;max-width:56%;min-width:150px;
+  background:rgba(251,240,220,.98)!important;color:#4A3F36;
+  box-shadow:0 3px 10px rgba(0,0,0,.16);cursor:pointer;text-align:left;
+  font:700 .875rem/1.3 system-ui,"PingFang HK","Noto Sans TC",sans-serif;
+}
+#jingxinHost .cabin-wx .wx-line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#jingxinHost .cabin-wx.need{background:#FFF3E8!important}
+
+/* 貓熱區：呼吸＋尾巴；原圖貓面唔變 */
+#jingxinHost .cabin-cat-hot{
+  position:absolute;z-index:6;left:52%;top:52%;width:28%;height:38%;
+  border:0;background:transparent;cursor:pointer;padding:0;
+  animation:jxCatBreath 3.2s ease-in-out infinite;
+}
+#jingxinHost .cabin-cat-hot .cat-tail{
+  position:absolute;right:8%;bottom:18%;width:34%;height:22%;
+  border-radius:60% 40% 50% 50%;
+  background:radial-gradient(ellipse at 30% 40%, rgba(230,140,60,.55), rgba(180,90,30,.15) 70%, transparent 75%);
+  transform-origin:20% 80%;
+  animation:jxTail 2.4s ease-in-out infinite;
+  pointer-events:none;
+}
+@keyframes jxCatBreath{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
+@keyframes jxTail{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(10deg)}}
+#jingxinHost .cabin-purr-mute{
+  position:absolute;z-index:7;right:8px;bottom:8px;
+  width:44px;height:44px;border-radius:50%;border:0;
+  background:rgba(251,240,220,.92);box-shadow:0 2px 8px rgba(0,0,0,.15);
+  font-size:1.1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;
+}
+#jingxinHost .cabin-purr-mute.on{background:#E8D5B8}
+#jingxinHost .cabin-chars[hidden]{display:none!important}
+
+/* 字級同撳位 */
+#jingxinHost #jingxinApp .home-h{font-size:1.05rem!important;line-height:1.4}
+#jingxinHost #jingxinApp .soft-hint{font-size:.875rem!important;line-height:1.45}
+#jingxinHost #jingxinApp .moods-home button,
+#jingxinHost #jingxinApp .noise-tile,
+#jingxinHost #jingxinApp .nav.nav-five button{
+  min-height:44px!important;
+}
+#jingxinHost #jingxinApp .moods-home .mlabel{font-size:.875rem!important;white-space:normal!important;line-height:1.25!important}
+#jingxinHost #jingxinApp .moods-home button[data-mood="inspire"] .mlabel{font-size:.8rem!important}
+
+/* 底部導覽固定可見 */
+#jingxinHost .nav.nav-five{
+  position:absolute;left:0;right:0;bottom:0;z-index:20;
+  height:calc(var(--nav-h) + var(--safe-b));min-height:calc(68px + var(--safe-b));
+}
+#jingxinHost #jingxinApp .page#page-home{
+  display:flex!important;flex-direction:column!important;height:100%;min-height:0;padding:0!important;
+}
+#jingxinHost #jingxinApp .page#page-home.hidden{display:none!important}
+#jingxinHost .home-scroll{
+  flex:1;min-height:0;overflow:auto;
+  padding:10px 14px calc(var(--nav-h) + var(--safe-b) + 12px);
+  -webkit-overflow-scrolling:touch;
+}
+/* ===== v14b fixes ===== */
+#jingxinHost .jx-close-float{display:none!important}
+#jingxinHost .jx-close-global{display:none!important}
+#jingxinHost .home-tools{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:0}
+#jingxinHost .jx-close-bar{
+  all:unset;box-sizing:border-box;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:44px;min-width:44px;padding:8px 14px;border-radius:999px;
+  background:#4A3F36;color:#FFF9F1;font:700 .875rem/1.2 system-ui,"PingFang HK","Noto Sans TC",sans-serif;
+  box-shadow:0 2px 8px rgba(0,0,0,.12);
+}
+#jingxinHost .cabin-date,#jingxinHost .cabin-wx,#jingxinHost #wxBtn{display:none!important}
+#jingxinHost .cabin-plaque-logo{
+  position:absolute;z-index:4;pointer-events:none;
+  left:1.8%;top:24.5%;width:19.8%;height:15.2%;
+  display:flex;align-items:center;justify-content:center;
+  padding:1.2% 2.2%;box-sizing:border-box;
+  background:#C4A06E;border-radius:7px;
+  box-shadow:inset 0 1px 0 rgba(255,230,200,.22), inset 0 -1px 0 rgba(80,45,20,.18);
+}
+#jingxinHost .cabin-plaque-logo img{
+  display:block;width:100%;height:auto;max-height:100%;object-fit:contain;
+  mix-blend-mode:normal;opacity:1;
+  filter:brightness(0) saturate(100%) invert(22%) sepia(28%) saturate(900%) hue-rotate(5deg) brightness(0.95) contrast(1.15)
+    drop-shadow(0 1px 0 rgba(255,235,210,.45)) drop-shadow(0 -1px 0 rgba(60,30,10,.4));
+}
+#jingxinHost .cabin-cat-hot{
+  position:absolute;z-index:6;left:58%;top:58%;width:22%;height:30%;
+  border:0;background:transparent;cursor:pointer;padding:0;
+  animation:jxCatBreath 3.2s ease-in-out infinite;
+}
+#jingxinHost .cabin-heart{display:none!important}
+#jingxinHost .cabin-purr-mute{
+  position:absolute;z-index:7;right:8px;bottom:8px;width:44px;height:44px;border-radius:50%;border:0;
+  background:rgba(251,240,220,.9);box-shadow:0 2px 8px rgba(0,0,0,.12);
+  font-size:1.05rem;cursor:pointer;display:flex;align-items:center;justify-content:center;
+}
+#jingxinHost #jingxinApp .moods-home{
+  display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:4px!important;
+}
+#jingxinHost #jingxinApp .moods-home .mood-btn,
+#jingxinHost #jingxinApp .moods-home button{min-width:0!important;padding:4px 1px!important;min-height:44px!important}
+#jingxinHost #jingxinApp .moods-home .mlabel{
+  font-size:.68rem!important;font-weight:700!important;white-space:nowrap!important;line-height:1.15!important;
+  letter-spacing:-.03em!important;overflow:hidden;text-overflow:clip;writing-mode:horizontal-tb!important;
+}
+#jingxinHost #jingxinApp .moods-home button[data-mood="inspire"] .mlabel,
+#jingxinHost #jingxinApp .moods-home button[data-id="inspire"] .mlabel{
+  font-size:.62rem!important;letter-spacing:-.04em!important;white-space:nowrap!important;
+}
+@media (max-width:380px){
+  #jingxinHost #jingxinApp .moods-home .mlabel{font-size:.62rem!important;letter-spacing:-.04em!important}
+  #jingxinHost #jingxinApp .moods-home button[data-mood="inspire"] .mlabel,
+  #jingxinHost #jingxinApp .moods-home button[data-id="inspire"] .mlabel{font-size:.56rem!important;letter-spacing:-.05em!important}
+}
+#jingxinHost{--nav-h:76px}
+#jingxinHost .nav.nav-five{
+  position:absolute;left:0;right:0;bottom:0;z-index:20;
+  height:calc(var(--nav-h) + var(--safe-b));min-height:calc(76px + var(--safe-b));
+  background:#FBF0DC;border-top:1px solid var(--line,#E5C9A4);
+}
+#jingxinHost .home-scroll,
+#jingxinHost #jingxinApp .home-scroll,
+#jingxinHost #page-home .home-scroll{
+  flex:1;min-height:0;overflow:auto;
+  padding:8px 14px calc(var(--nav-h) + var(--safe-b) + 56px)!important;
+  -webkit-overflow-scrolling:touch;
+}
+#jingxinHost #homeNoiseBlock{padding-bottom:8px;margin-bottom:8px}
+#jingxinHost #jingxinApp .noise-progress,#jingxinHost #jingxinApp .noise-controls{margin-bottom:6px}
+/* ===== v14c crop-scene ===== */
+/* 底圖改用 cabin-scene（raw y=155:668 純裁） */
+#jingxinHost .cabin-scene{
+  width:100%;height:100%;object-fit:cover;object-position:center top;display:block;
+  pointer-events:none;user-select:none;-webkit-user-drag:none;
+}
+/* 時段疊層可罩窗外；新裁圖已無假時間／天氣字 */
+#jingxinHost .cabin-period-veil{
+  position:absolute;z-index:2;pointer-events:none;
+  left:30%;top:0;right:0;bottom:30%;
+  border-radius:0 0 0 12px;
+  background:transparent;transition:background .8s ease,opacity .8s ease;opacity:1;
+}
+/* 木牌浮雕：裁切後牌更近頂 */
+#jingxinHost .cabin-plaque-logo{
+  position:absolute;z-index:4;pointer-events:none;
+  left:1.3%;top:3.8%;width:21%;height:26%;
+  display:flex;align-items:center;justify-content:center;
+  padding:1.5% 2.5%;box-sizing:border-box;
+  background:#C4A06E;border-radius:8px;
+  box-shadow:inset 0 1px 0 rgba(255,230,200,.22), inset 0 -1px 0 rgba(80,45,20,.18);
+}
+#jingxinHost .cabin-plaque-logo img{
+  display:block;width:100%;height:auto;max-height:100%;object-fit:contain;
+  mix-blend-mode:normal;opacity:1;
+  filter:brightness(0) saturate(100%) invert(22%) sepia(28%) saturate(900%) hue-rotate(5deg) brightness(0.95) contrast(1.15)
+    drop-shadow(0 1px 0 rgba(255,235,210,.45)) drop-shadow(0 -1px 0 rgba(60,30,10,.4));
+}
+/* 真實天氣：只有呢一個（畫住嘅已裁走） */
+#jingxinHost .cabin-date{display:none!important}
+#jingxinHost .cabin-wx,
+#jingxinHost #wxBtn{
+  display:flex!important;position:absolute;right:8px;top:8px;z-index:5;
+  align-items:center;border:0;border-radius:14px;
+  padding:8px 12px;min-height:44px;max-width:52%;
+  background:rgba(251,240,220,.96)!important;color:#4A3F36;
+  box-shadow:0 3px 10px rgba(0,0,0,.14);cursor:pointer;text-align:left;
+  font:700 .875rem/1.3 system-ui,"PingFang HK","Noto Sans TC",sans-serif;
+}
+#jingxinHost .cabin-wx .wx-line{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#jingxinHost .cabin-wx.need{background:#FFF3E8!important}
+/* 返回喺小屋外 */
+#jingxinHost .jx-close-float,#jingxinHost .jx-close-global{display:none!important}
+#jingxinHost .home-tools{display:flex;align-items:center;gap:10px;margin:8px 0 10px;position:relative;z-index:1;background:transparent}
+#jingxinHost .jx-close-bar{
+  all:unset;box-sizing:border-box;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;
+  min-height:44px;min-width:44px;padding:8px 14px;border-radius:999px;
+  background:#4A3F36;color:#FFF9F1;font:700 .875rem/1.2 system-ui,"PingFang HK","Noto Sans TC",sans-serif;
+}
+/* 貓／心心 */
+#jingxinHost .cabin-heart{display:none!important}
+#jingxinHost .cabin-cat-hot{
+  position:absolute;z-index:6;left:56%;top:48%;width:24%;height:36%;
+  border:0;background:transparent;cursor:pointer;padding:0;
+  animation:jxCatBreath 3.2s ease-in-out infinite;
+}
+#jingxinHost .cabin-purr-mute{
+  position:absolute;z-index:7;right:8px;bottom:8px;width:44px;height:44px;border-radius:50%;border:0;
+  background:rgba(251,240,220,.9);box-shadow:0 2px 8px rgba(0,0,0,.12);
+  font-size:1.05rem;cursor:pointer;display:flex;align-items:center;justify-content:center;
+}
+/* 心情一行 + 導覽唔遮 */
+#jingxinHost #jingxinApp .moods-home{
+  display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:4px!important;
+}
+#jingxinHost #jingxinApp .moods-home .mlabel{
+  font-size:.68rem!important;font-weight:700!important;white-space:nowrap!important;line-height:1.15!important;
+  letter-spacing:-.03em!important;writing-mode:horizontal-tb!important;
+}
+#jingxinHost #jingxinApp .moods-home button[data-mood="inspire"] .mlabel,
+#jingxinHost #jingxinApp .moods-home button[data-id="inspire"] .mlabel{
+  font-size:.62rem!important;letter-spacing:-.04em!important;white-space:nowrap!important;
+}
+@media (max-width:380px){
+  #jingxinHost #jingxinApp .moods-home .mlabel{font-size:.62rem!important;letter-spacing:-.04em!important}
+  #jingxinHost #jingxinApp .moods-home button[data-mood="inspire"] .mlabel,
+  #jingxinHost #jingxinApp .moods-home button[data-id="inspire"] .mlabel{font-size:.56rem!important;letter-spacing:-.05em!important}
+}
+#jingxinHost{--nav-h:76px}
+#jingxinHost .home-scroll,
+#jingxinHost #jingxinApp .home-scroll,
+#jingxinHost #page-home .home-scroll{
+  padding:8px 14px calc(var(--nav-h) + var(--safe-b) + 56px)!important;
+}
+/* ===== v15 plaque original, full scene, nav clearance ===== */
+#jingxinHost .cabin-plaque-logo,
+#jingxinHost #cabinPlaqueLogo { display:none !important; }
+#jingxinHost .cabin-stage{
+  width:100% !important;
+  max-width:none !important;
+  height:auto !important;
+  max-height:none !important;
+  min-height:0 !important;
+  flex:0 0 auto !important;
+  aspect-ratio:970 / 513 !important;
+  margin:0 !important;
+  border-radius:0 !important;
+  overflow:hidden;
+}
+#jingxinHost .cabin-scene{
+  width:100% !important;
+  height:100% !important;
+  object-fit:fill !important;
+  object-position:center center !important;
+  display:block;
+}
+#jingxinHost #jingxinApp .page#page-home{
+  padding-bottom:calc(var(--nav-h, 76px) + 28px + var(--safe-b, 0px)) !important;
+  box-sizing:border-box;
+}
+#jingxinHost .home-scroll,
+#jingxinHost #jingxinApp .home-scroll,
+#jingxinHost #page-home .home-scroll{
+  padding:8px 14px 28px !important;
+  flex:1 1 auto;
+  min-height:0;
+  overflow:auto;
+}
+#jingxinHost #homeNoiseBlock{ padding-bottom:24px !important; margin-bottom:12px !important; }
+#jingxinHost #jingxinApp .noise-progress{ margin-bottom:18px !important; }
+
+/* ===== v16: 360 未碌都見到四格白噪音同進度條；雨同貓尾睇得到 ===== */
+@media (max-width: 380px) {
+  #jingxinHost #jingxinApp .page#page-home{
+    padding-bottom: calc(var(--nav-h, 76px) + 4px + var(--safe-b, 0px)) !important;
+  }
+  #jingxinHost .home-scroll,
+  #jingxinHost #jingxinApp .home-scroll,
+  #jingxinHost #page-home .home-scroll{
+    padding: 4px 12px 6px !important;
+  }
+  #jingxinHost .home-tools{ margin: 2px 0 4px !important; }
+  #jingxinHost .jx-close-bar{
+    min-height: 36px !important;
+    padding: 4px 12px !important;
+  }
+  #jingxinHost #homeMoodBlock{ margin-bottom: 6px !important; }
+  #jingxinHost #jingxinApp .home-mood-head .home-h{ margin-bottom: 1px !important; font-size: 1rem !important; }
+  #jingxinHost #jingxinApp .home-mood .soft-hint{ font-size: .75rem !important; line-height: 1.2 !important; }
+  #jingxinHost #jingxinApp .moods-home .mood-btn{ padding: 2px 1px 2px !important; }
+  #jingxinHost .moods-home .mood-btn img,
+  #jingxinHost .moods-home .mood-btn .face-fallback{
+    width: 42px !important; height: 42px !important; border-radius: 12px !important;
+  }
+  #jingxinHost #homeNoiseBlock{ padding-bottom: 2px !important; margin-bottom: 0 !important; }
+  #jingxinHost .home-noise-head{ margin-bottom: 4px !important; }
+  #jingxinHost #jingxinApp .home-noise .home-h{ font-size: 1rem !important; }
+  #jingxinHost .noise-home{ gap: 6px !important; }
+  #jingxinHost .noise-home .noise-tile,
+  #jingxinHost #jingxinApp .noise-home .noise-tile{
+    min-height: 58px !important;
+    padding: 4px 4px !important;
+    gap: 1px !important;
+    border-radius: 14px !important;
+  }
+  #jingxinHost #jingxinApp .noise-home .noise-tile .nico{ font-size: 1.35rem !important; line-height: 1 !important; }
+  #jingxinHost #jingxinApp .noise-home .noise-tile .nlabel{ font-size: .82rem !important; }
+  #jingxinHost #jingxinApp .noise-home .noise-tile .neng{ display: none !important; }
+  #jingxinHost #jingxinApp .noise-progress{ margin: 4px 0 0 !important; }
+}
+
+/* 輕微但睇得到嘅雨：只係疊層，唔改底圖 */
+#jingxinHost .fx-rain{
+  background-image:
+    repeating-linear-gradient(108deg,
+      transparent 0 11px,
+      rgba(235, 245, 255, .0) 11px 12px,
+      rgba(226, 240, 255, .85) 12px 13.5px,
+      transparent 13.5px 26px),
+    repeating-linear-gradient(108deg,
+      transparent 0 19px,
+      rgba(210, 230, 255, .55) 19px 20.5px,
+      transparent 20.5px 38px) !important;
+  background-size: 46px 64px, 70px 90px !important;
+  animation: jxRainFall .55s linear infinite !important;
+}
+#jingxinHost .cabin-stage.fx-rain-on .fx-rain{ opacity: .72 !important; }
+@keyframes jxRainFall{
+  from{ background-position: 0 0, 0 0; }
+  to{ background-position: -18px 64px, -28px 90px; }
+}
+
+/* 貓呼吸：疊層用 cabin-scene 原像素，只郁疊層 */
+#jingxinHost .cabin-cat-hot .cat-tail{ display:none !important; }
+#jingxinHost .cat-breath-live{
+  position:absolute;
+  z-index:5;
+  pointer-events:none;
+  left:48.2474%;
+  top:63.9376%;
+  width:13.1959%;
+  height:21.0526%;
+  background-image:url("assets/cabin/cabin-scene.png");
+  background-repeat:no-repeat;
+  background-size:757.8125% 475%;
+  background-position:55.5819% 80.9877%;
+  transform-origin:50% 100%;
+  clip-path:polygon(6% 28%, 18% 8%, 38% 2%, 58% 8%, 72% 22%, 86% 30%, 96% 48%, 94% 72%, 82% 90%, 60% 98%, 34% 96%, 14% 88%, 4% 68%, 2% 46%);
+  animation:jxCatBreathLive 2.2s ease-in-out infinite;
+}
+@keyframes jxCatBreathLive{
+  0%,100%{ transform:scale(1, 1); }
+  50%{ transform:scale(1.04, 1.20); }
+}
+#jingxinHost .cabin-stage.cat-purr .cat-breath-live{
+  animation-duration:1.1s;
+}
+
+/* ===== v16b: 小屋左右貼滿，高度 = 畫面三分一（只垂直拉高顯示，唔裁左右，唔改圖） ===== */
+#jingxinHost .cabin-stage{
+  width:100% !important;
+  max-width:none !important;
+  height:33.3333vh !important;
+  height:calc(100dvh / 3) !important;
+  min-height:0 !important;
+  max-height:none !important;
+  flex:0 0 auto !important;
+  aspect-ratio:auto !important;
+}
+#jingxinHost .cabin-scene{
+  width:100% !important;
+  height:100% !important;
+  object-fit:fill !important;
+  object-position:center center !important;
+}
+
+/* v16b: 小屋拉高到三分一之後，390 未碌都要見到四格白噪音同進度條，導覽唔好遮 */
+@media (min-width: 381px) and (max-width: 430px) {
+  #jingxinHost .home-tools{ margin: 4px 0 6px !important; }
+  #jingxinHost #homeMoodBlock{ margin-bottom: 8px !important; }
+  #jingxinHost .moods-home .mood-btn img,
+  #jingxinHost .moods-home .mood-btn .face-fallback{
+    width: 54px !important; height: 54px !important;
+  }
+  #jingxinHost .noise-home{ gap: 8px !important; }
+  #jingxinHost .noise-home .noise-tile,
+  #jingxinHost #jingxinApp .noise-home .noise-tile{
+    min-height: 76px !important;
+    padding: 6px 6px !important;
+    gap: 2px !important;
+  }
+  #jingxinHost #jingxinApp .noise-progress{ margin: 6px 0 10px !important; }
+}
+
+/* v16b: 貓呼吸只郁背脊同尾巴一帶，唔覆蓋貓面；疊層用 cabin-scene 原像素，唔改圖 */
+#jingxinHost .cat-breath-live{
+  left:53.1959% !important; top:63.5478% !important;
+  width:9.2784% !important; height:20.6628% !important;
+  background-size:1077.7778% 483.9623% !important;
+  background-position:58.6364% 80.0983% !important;
+  clip-path: polygon(0% 14%, 14% 2%, 40% 0%, 66% 6%, 84% 22%, 96% 44%, 100% 70%, 96% 92%, 80% 100%, 40% 100%, 10% 96%, 0% 80%) !important;
+  transform-origin: 50% 100% !important;
+  animation: jxCatBackBreath 2.2s ease-in-out infinite !important;
+}
+@keyframes jxCatBackBreath{
+  0%,100%{ transform: scale(1, 1); }
+  50%{ transform: scale(1.025, 1.13); }
+}
+#jingxinHost .cabin-stage.cat-purr .cat-breath-live{
+  animation: jxCatBackBreath 1.1s ease-in-out infinite !important;
+}
+
+/* ===== v17 edges: 心情卡圓角、左右留邊、向上疊住小屋底部；白噪音四格同一行用參考像素圖 ===== */
+#jingxinHost #jingxinApp .page#page-home{ position:relative !important; }
+#jingxinHost #page-home .home-scroll,
+#jingxinHost #jingxinApp .home-scroll{
+  margin-top: -26px !important;
+  position: relative;
+  z-index: 6;
+  background: transparent !important;
+  padding: 0 0 28px !important;
+}
+#jingxinHost #page-home .home-scroll::before{
+  content:"";
+  position:absolute;
+  left:0; right:0; top:26px; bottom:0;
+  background:#F6E2C4;
+  z-index:-1;
+  pointer-events:none;
+}
+/* 返回掣：搬去小屋上面左下角外側，唔取代圓角疊邊，仍然可以撳 */
+#jingxinHost #page-home .home-tools{
+  position: absolute !important;
+  left: 10px !important;
+  top: -26px !important;
+  margin: 0 !important;
+  transform: translateY(-100%) !important;
+  z-index: 9;
+}
+#jingxinHost #page-home .jx-close-bar{
+  min-height: 34px !important;
+  padding: 4px 12px !important;
+  background: rgba(74,63,54,.78) !important;
+  font-size: .82rem !important;
+}
 /* 心情卡 */
-#jingxinHost .mood-card{padding:12px 8px 10px}
-#jingxinHost .mood-card h2{margin:0 6px 8px}
-#jingxinHost .moods{display:flex;justify-content:space-between;gap:2px}
-#jingxinHost .mood{all:unset;box-sizing:border-box;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;padding:6px 0 2px;font-family:inherit;color:var(--ink)}
-#jingxinHost .mood .face{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;transition:transform .2s,box-shadow .2s;border:2px solid transparent}
-#jingxinHost .mood .face svg{width:70%;height:70%;display:block;overflow:visible}
-#jingxinHost .mood .lab{font-size:13px;color:#7A6A5C;text-align:center;line-height:1.2;white-space:nowrap}
-#jingxinHost .mood.sel .face{transform:scale(1.14);box-shadow:0 0 0 4px #fff,0 0 18px 4px rgba(243,198,106,.7);border-color:#fff}
-#jingxinHost .mood.sel .lab{color:#4A3F36;font-weight:700}
-#jingxinHost .mood:focus-visible .face{box-shadow:0 0 0 3px #C9A66B}
-#jingxinHost .mood[data-m="calm"] .face{background:#DCEFE0}
-#jingxinHost .mood[data-m="happy"] .face{background:#FBE3D2}
-#jingxinHost .mood[data-m="tired"] .face{background:#E7DDF4}
-#jingxinHost .mood[data-m="home"] .face{background:#DCEBF7}
-#jingxinHost .mood[data-m="low"] .face{background:#F9DEE4}
-#jingxinHost .mood[data-m="inspire"] .face{background:#FBF0CC}
-@media (min-width:400px){#jingxinHost .mood .face{width:60px;height:60px}}
-@media (max-width:359px){#jingxinHost .mood .face{width:46px;height:46px}#jingxinHost .mood .lab{font-size:12px}}
+#jingxinHost #homeMoodBlock{
+  margin: 0 10px 12px !important;
+  padding: 14px 12px 12px !important;
+  background: #FDF6EA !important;
+  border: 2px solid #F1DFC4 !important;
+  border-radius: 30px !important;
+  box-shadow: 0 0 0 5px rgba(236, 214, 184, .85), 0 8px 18px rgba(120,90,60,.10) !important;
+  box-sizing: border-box;
+}
+/* 白噪音卡 */
+#jingxinHost #homeNoiseBlock{
+  margin: 0 10px 12px !important;
+  padding: 12px 12px 12px !important;
+  background: #FDF6EA !important;
+  border: 2px solid #F1DFC4 !important;
+  border-radius: 26px !important;
+  box-sizing: border-box;
+}
+#jingxinHost #homeTodoBlock{ margin: 0 10px 12px !important; }
+#jingxinHost #jingxinApp .noise-grid.noise-home,
+#jingxinHost #jingxinApp #noiseGrid.noise-home{
+  display:grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+}
+#jingxinHost #jingxinApp .noise-home .noise-tile{
+  min-height: 92px !important;
+  padding: 8px 2px 8px !important;
+  gap: 4px !important;
+  border-radius: 16px !important;
+}
+#jingxinHost #jingxinApp .noise-home .noise-tile .nico{
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  height: 48px !important;
+}
+#jingxinHost .noise-home .nico-img{
+  display:block;
+  max-width: 100%;
+  max-height: 48px;
+  width: auto;
+  height: auto;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  border-radius: 6px;
+}
+@media (max-width: 380px) {
+  #jingxinHost #page-home .home-scroll,
+  #jingxinHost #jingxinApp .home-scroll{ margin-top: -22px !important; padding: 0 0 8px !important; }
+  #jingxinHost #page-home .home-scroll::before{ top: 22px; }
+  #jingxinHost #page-home .home-tools{ top: -22px !important; left: 8px !important; }
+  #jingxinHost #homeMoodBlock{ margin: 0 8px 8px !important; padding: 10px 8px 8px !important; border-radius: 26px !important; }
+  #jingxinHost #homeNoiseBlock{ margin: 0 8px 8px !important; padding: 8px 8px 6px !important; border-radius: 22px !important; }
+  #jingxinHost #homeTodoBlock{ margin: 0 8px 8px !important; }
+  #jingxinHost #jingxinApp .noise-home .noise-tile{ min-height: 74px !important; padding: 6px 2px !important; }
+  #jingxinHost #jingxinApp .noise-home .noise-tile .nico{ height: 38px !important; }
+  #jingxinHost .noise-home .nico-img{ max-height: 38px; }
+}
 
-/* 一句 + 儲存 */
-#jingxinHost .note-card{padding:10px 12px}
-#jingxinHost .note-row{display:flex;align-items:center;gap:10px}
-#jingxinHost .note-cat{flex:0 0 auto;display:flex;width:40px;height:40px}
-#jingxinHost .note-wrap{flex:1 1 auto;min-width:0}
-#jingxinHost .note-wrap input,#jingxinHost .edit-note{display:block;width:100%;height:48px;border-radius:14px;border:1.5px solid #EADFD1;background:#FFFDFB;padding:0 12px;font-size:16px;font-family:inherit;color:var(--ink);outline:none;margin:0}
-#jingxinHost .note-wrap input::placeholder{color:#B3A293}
-#jingxinHost .note-wrap input:focus,#jingxinHost .edit-note:focus{border-color:#B9D8C8}
-#jingxinHost button.btn{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;padding:10px 18px;font:700 16px system-ui,-apple-system,"PingFang HK",sans-serif;cursor:pointer;text-align:center;min-height:44px}
-#jingxinHost button.btn.btn-soft{background:linear-gradient(180deg,#BFE0C8,#A6D2B3);color:#234A2E}
-#jingxinHost button.btn.btn-ghost{background:#F0E8DC;color:#4A3F36}
-#jingxinHost button.btn.btn-danger{background:#F8E0E0;color:#8A3A3A}
-#jingxinHost button.btn:active{transform:scale(.98)}
-#jingxinHost button.btn.btn-save{flex:0 0 auto;height:48px;min-width:78px;padding:0 16px;font-size:17px;white-space:nowrap}
-#jingxinHost .note-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 2px 0}
-#jingxinHost .quest-hint{font-size:13px;color:#A08C7A}
-#jingxinHost .skip-link{all:unset;cursor:pointer;font:500 14px system-ui,-apple-system,"PingFang HK",sans-serif;color:#A08C7A;padding:4px 8px;text-decoration:underline;text-underline-offset:3px}
+/* v17b: 返回掣放喺心情卡標題右邊（home-scroll 會裁走凸出嘅嘢），唔阻圓角疊邊 */
+#jingxinHost #page-home .home-tools{
+  position: absolute !important;
+  left: auto !important;
+  right: 24px !important;
+  top: 10px !important;
+  transform: none !important;
+  margin: 0 !important;
+  z-index: 9;
+}
+#jingxinHost #page-home .jx-close-bar{
+  min-height: 32px !important;
+  padding: 4px 12px !important;
+  background: #F3E2C6 !important;
+  color: #5A4636 !important;
+  border: 1px solid #E2C9A4 !important;
+  font-size: .82rem !important;
+  box-shadow: none !important;
+}
+#jingxinHost .cabin-purr-mute{ bottom: 40px !important; }
+@media (max-width: 380px) {
+  #jingxinHost #page-home .home-tools{ top: 7px !important; right: 18px !important; left: auto !important; }
+  #jingxinHost #page-home .jx-close-bar{ min-height: 28px !important; padding: 3px 10px !important; font-size: .76rem !important; }
+  #jingxinHost .cabin-purr-mute{ bottom: 34px !important; }
+}
 
-/* 月曆 + 光之碎片 並排 */
-#jingxinHost .duo{display:grid;grid-template-columns:1fr 1.08fr;gap:10px;margin:0 0 12px;align-items:stretch}
-#jingxinHost .duo .card{margin:0;padding:10px 10px;min-width:0}
-#jingxinHost .mini-cal-head{text-align:center;font-weight:700;font-size:15px;color:#5A4838;margin-bottom:6px}
-#jingxinHost .mini-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;text-align:center;font-size:12px;color:#5E5044}
-#jingxinHost .mini-grid .dow{color:#A8988A;font-size:11px;padding:2px 0}
-#jingxinHost .mini-grid .d{position:relative;height:19px;display:flex;align-items:center;justify-content:center;border-radius:50%}
-#jingxinHost .mini-grid .d.today{background:#F6C9CE;color:#7A3E48;font-weight:700}
-#jingxinHost .mini-grid .d i{position:absolute;bottom:0;width:4px;height:4px;border-radius:50%}
-#jingxinHost .mini-grid .d.logged:not(.today){font-weight:700}
-#jingxinHost .orb-head{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:8px}
-#jingxinHost .orb-title{font-weight:700;font-size:15px;color:#4E5A78}
-#jingxinHost .count{font-size:14px;color:#7C86A0;white-space:nowrap}
-#jingxinHost .orb-card{background:linear-gradient(160deg,#EEF0FB,#F6F1FB)}
-#jingxinHost .orbs{display:flex;align-items:center;gap:10px}
-#jingxinHost .orbs .bar{flex:1;height:10px;background:#E4E1EE;border-radius:999px;overflow:hidden}
-#jingxinHost .orbs .fill{height:100%;background:linear-gradient(90deg,#F6C9B8,#F3E0A8,#B9D8C8);width:0%;transition:width .5s ease;border-radius:999px}
-#jingxinHost .orb-bottom{display:flex;align-items:center;gap:6px;margin-top:10px}
-#jingxinHost .orb-note{margin:0;flex:1;font-size:13px;line-height:1.45;color:#6E6886}
-#jingxinHost .lantern{flex:0 0 auto;opacity:.55;filter:grayscale(.4)}
-#jingxinHost .lantern.lit{opacity:1;filter:drop-shadow(0 0 8px rgba(243,198,106,.9))}
-#jingxinHost .orb-hint{margin:6px 0 0;font-size:12px;color:#8C86A0;line-height:1.4}
-#jingxinHost .orb-row{display:flex;gap:7px;margin-top:12px;flex-wrap:wrap}
-#jingxinHost .orb-dot{width:16px;height:16px;border-radius:50%;background:#E8DDD0;box-shadow:inset 0 0 0 2px #D8CBB8}
-#jingxinHost .orb-dot.lit{background:radial-gradient(circle at 35% 35%,#FFF6C8,#F3C66A);box-shadow:0 0 10px rgba(243,198,106,.55)}
+/* ===== v18 fullcabin: 用完整小屋圖 1568x1216，全闊、原比例、唔裁、唔拉；只疊木牌標誌同細天氣框 ===== */
+#jingxinHost .cabin-stage{
+  width:100% !important; max-width:none !important;
+  height:auto !important; min-height:0 !important; max-height:none !important;
+  aspect-ratio:auto !important; flex:0 0 auto !important;
+  margin:0 !important; padding:0 !important; border-radius:0 !important;
+  overflow:hidden !important; background:transparent !important;
+}
+#jingxinHost .cabin-scene,
+#jingxinHost #cabinScene{
+  width:100% !important; height:auto !important;
+  max-width:none !important; max-height:none !important;
+  aspect-ratio:auto !important;
+  object-fit:contain !important; object-position:center top !important;
+  display:block !important; transform:none !important;
+}
+/* 舊裁切圖嘅貓尾／呼吸疊層：對唔準新圖，唔用 */
+#jingxinHost .cat-breath-live, #jingxinHost #catBreathLive,
+#jingxinHost .cabin-cat-hot .cat-tail{ display:none !important; }
+#jingxinHost .cabin-cat-hot{ animation:none !important; transform:none !important;
+  left:44.2% !important; top:75.6% !important; width:18.2% !important; height:13.4% !important; }
+/* 木牌標誌：原檔，轉深啡，multiply 融入木紋；冇底色 */
+#jingxinHost .cabin-plaque-logo,
+#jingxinHost #cabinPlaqueLogo{ display:none !important; }
+#jingxinHost .cabin-plaque-logo-v18{
+  position:absolute; z-index:4; pointer-events:none;
+  left:12.66%; top:42.3%;
+  width:19.0%; height:auto;
+  transform:translate(-50%,-50%);
+  mix-blend-mode:multiply;
+  opacity:.92;
+  filter:brightness(0) saturate(100%) invert(17%) sepia(42%) saturate(1400%) hue-rotate(350deg) brightness(.85) contrast(1.1);
+  background:none !important;
+}
+/* 細真實天氣框：右上，唔大過 118x32 */
+#jingxinHost .cabin-wx,
+#jingxinHost #wxBtn{
+  display:flex !important; position:absolute !important;
+  right:6px !important; top:6px !important; z-index:5;
+  align-items:center !important; justify-content:center !important;
+  box-sizing:border-box !important;
+  height:26px !important; min-height:0 !important; max-height:32px !important;
+  width:auto !important; max-width:118px !important;
+  padding:0 9px !important; border-radius:13px !important;
+  font-size:11.5px !important; line-height:1 !important; font-weight:700 !important;
+  background:rgba(251,240,220,.92) !important;
+  box-shadow:0 2px 6px rgba(0,0,0,.12) !important;
+}
+#jingxinHost .cabin-wx .wx-line{ font-size:11.5px !important; line-height:1 !important; white-space:nowrap !important; }
+/* 靜音掣：細粒，放右下角 */
+#jingxinHost .cabin-purr-mute{
+  width:32px !important; height:32px !important; right:6px !important; bottom:14px !important;
+  font-size:.85rem !important;
+}
+/* 心情卡緊貼小屋下面，向上疊 8px（最多 10px），唔遮前景 */
+#jingxinHost #page-home .home-scroll,
+#jingxinHost #jingxinApp .home-scroll{
+  margin-top:-8px !important;
+  padding:0 0 24px !important;
+}
+#jingxinHost #page-home .home-scroll::before{ top:8px !important; }
+#jingxinHost #homeMoodBlock{
+  margin:0 10px 10px !important;
+  padding:10px 10px 10px !important;
+}
+#jingxinHost #page-home .home-tools{ top:9px !important; right:22px !important; }
+/* 心情臉：390 至少 52，360 至少 48 */
+#jingxinHost .moods-home .mood-btn img,
+#jingxinHost .moods-home .mood-btn .face-fallback{
+  width:54px !important; height:54px !important; max-width:54px !important;
+  object-fit:contain !important;
+}
+@media (min-width: 381px) and (max-width: 430px) {
+  #jingxinHost .moods-home .mood-btn img,
+  #jingxinHost .moods-home .mood-btn .face-fallback{
+    width:54px !important; height:54px !important;
+  }
+}
+@media (max-width: 380px) {
+  #jingxinHost #page-home .home-scroll,
+  #jingxinHost #jingxinApp .home-scroll{ margin-top:-8px !important; padding:0 0 6px !important; }
+  #jingxinHost #page-home .home-scroll::before{ top:8px !important; }
+  #jingxinHost #page-home .home-tools{ top:7px !important; right:18px !important; left:auto !important; }
+  #jingxinHost #homeMoodBlock{ margin:0 8px 6px !important; padding:8px 6px 6px !important; }
+  #jingxinHost .moods-home .mood-btn img,
+  #jingxinHost .moods-home .mood-btn .face-fallback{
+    width:48px !important; height:48px !important; max-width:48px !important;
+  }
+  #jingxinHost .cabin-wx, #jingxinHost #wxBtn{ height:24px !important; padding:0 8px !important; }
+}
 
-/* 溫暖提醒 */
-#jingxinHost .reminder{display:none;align-items:center;gap:12px;background:linear-gradient(135deg,#FFF3DE,#FDEBD2);border-color:#F3DFC2;padding:14px}
-#jingxinHost .reminder.show{display:flex}
-#jingxinHost .rem-ico{flex:0 0 auto;width:46px;height:46px;border-radius:50%;background:#FFF9F0;display:grid;place-items:center;font-size:24px}
-#jingxinHost .rem-body{flex:1;min-width:0}
-#jingxinHost .reminder .label{font-size:14px;font-weight:700;color:#B07A5A;margin-bottom:2px}
-#jingxinHost .reminder .line{font-size:17px;font-weight:600;color:#4E4036;line-height:1.45}
-#jingxinHost .rem-sub{font-size:13px;color:#A08870;margin-top:3px}
+/* v18b: 天氣框取消舊 min-width 150，唔大過 118x32；標誌可見闊度約 68 */
+#jingxinHost .cabin-wx,
+#jingxinHost #wxBtn{
+  min-width:0 !important;
+  width:max-content !important;
+  max-width:118px !important;
+}
+#jingxinHost .cabin-plaque-logo-v18{ width:18.36% !important; }
 
-/* 紀錄 */
-#jingxinHost .summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
-#jingxinHost .summary .stat{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;text-align:center;box-shadow:var(--shadow)}
-#jingxinHost .summary .num{font-size:26px;font-weight:700}
-#jingxinHost .summary .lbl{font-size:14px;color:var(--muted)}
-#jingxinHost .cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:17px}
-#jingxinHost .cal-head button{all:unset;box-sizing:border-box;background:#F0E8DC;border-radius:12px;width:40px;height:40px;font-size:20px;cursor:pointer;text-align:center;line-height:40px;color:var(--ink)}
-#jingxinHost .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:15px}
-#jingxinHost .cal-grid .dow{color:var(--muted);padding:4px 0}
-#jingxinHost .cal-day{all:unset;box-sizing:border-box;aspect-ratio:1;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;font-family:inherit;color:var(--ink);cursor:pointer;font-size:15px}
-#jingxinHost .cal-day.muted{opacity:.35}
-#jingxinHost .cal-day.today{background:#FFF1D8;font-weight:700}
-#jingxinHost .cal-day .dot,#jingxinHost .mini-grid .d i{background:#C0B0A0}
-#jingxinHost .cal-day .dot{width:7px;height:7px;border-radius:50%;margin-top:2px}
-#jingxinHost .dot.calm,#jingxinHost i.calm{background:#7FB892}
-#jingxinHost .dot.happy,#jingxinHost i.happy{background:#E8A06A}
-#jingxinHost .dot.tired,#jingxinHost i.tired{background:#A58BC8}
-#jingxinHost .dot.home,#jingxinHost i.home{background:#7BA7C9}
-#jingxinHost .dot.low,#jingxinHost i.low{background:#D67A8F}
-#jingxinHost .dot.inspire,#jingxinHost i.inspire{background:#D4B84A}
+/* ===== v19 fixes: 小屋跟頁面碌走；拎走浮動靜音掣；木牌標誌；天氣框；白噪音卡收高 ===== */
+/* 1. 小屋放入捲動區，跟頁面自然碌走；頁面本身唔再捲，只有底部導覽固定 */
+#jingxinHost #jingxinApp .page#page-home{ overflow:hidden !important; }
+#jingxinHost #page-home .home-scroll,
+#jingxinHost #jingxinApp .home-scroll{
+  flex:1 1 auto !important;
+  min-height:0 !important;
+  overflow-y:auto !important;
+  overflow-x:hidden !important;
+  margin-top:0 !important;
+  padding:0 0 24px !important;
+}
+#jingxinHost #page-home .home-scroll::before{ top:0 !important; background:#F6E2C4; }
+#jingxinHost #page-home .cabin-stage{ position:relative !important; }
+/* 心情卡向上疊 8px，貼住小屋下面 */
+#jingxinHost #homeMoodBlock{ position:relative !important; margin-top:-8px !important; }
+/* 返回掣喺心情卡標題同一行 */
+#jingxinHost #homeMoodBlock .home-tools{
+  position:absolute !important; left:auto !important; right:12px !important; top:9px !important;
+  transform:none !important; margin:0 !important; z-index:9;
+}
+/* 2. 白噪音卡入面嘅呼嚕靜音掣 */
+#jingxinHost .home-noise-head{ align-items:center !important; }
+#jingxinHost .noise-purr-mute{
+  all:unset; box-sizing:border-box; cursor:pointer;
+  display:inline-flex; align-items:center; justify-content:center;
+  margin-left:auto; margin-right:6px;
+  min-height:28px; padding:3px 9px; border-radius:999px;
+  background:#F3E2C6; color:#5A4636; border:1px solid #E2C9A4;
+  font:700 .74rem/1.1 system-ui,"PingFang HK","Noto Sans TC",sans-serif; white-space:nowrap;
+}
+#jingxinHost .home-noise-head .noise-timer{ margin-left:0 !important; }
+#jingxinHost .noise-purr-mute.on{ background:#E6D3B8; color:#8A7766; text-decoration:line-through; }
+#jingxinHost .cabin-purr-mute{ display:none !important; }
+/* 3. 木牌標誌：內闊約 92%，置中，清晰深啡，輕微浮雕 */
+#jingxinHost .cabin-plaque-logo-v18{
+  width:18.36% !important;
+  left:12.66% !important; top:42.3% !important;
+  opacity:1 !important;
+  mix-blend-mode:multiply !important;
+  image-rendering:auto !important;
+  filter:brightness(0) saturate(100%) invert(13%) sepia(48%) saturate(1600%) hue-rotate(350deg) brightness(.8) contrast(1.25)
+    drop-shadow(0 .6px 0 rgba(255,236,205,.55)) !important;
+}
+/* 4. 天氣框離頂至少 8px */
+#jingxinHost .cabin-wx,
+#jingxinHost #wxBtn{ top:8px !important; right:8px !important; }
+/* 5. 白噪音卡收細約 36px：收緊上下留白，播放掣稍為縮細 */
+#jingxinHost #homeNoiseBlock{ padding-top:7px !important; padding-bottom:6px !important; margin-bottom:8px !important; }
+#jingxinHost .home-noise-head{ margin-bottom:4px !important; }
+#jingxinHost #jingxinApp .noise-progress{ margin:3px 0 4px !important; }
+#jingxinHost #jingxinApp .noise-controls{ margin-bottom:2px !important; }
+#jingxinHost #jingxinApp .noise-controls .noise-btn.play,
+#jingxinHost #jingxinApp #noisePlay{ width:46px !important; height:46px !important; min-width:46px !important; min-height:46px !important; }
+#jingxinHost #jingxinApp .noise-controls .noise-btn{ width:36px !important; height:36px !important; min-width:36px !important; min-height:36px !important; }
+#jingxinHost #homeNoiseBlock > .soft-hint{ margin-top:2px !important; margin-bottom:0 !important; }
+@media (max-width: 380px) {
+  #jingxinHost #page-home .home-scroll,
+  #jingxinHost #jingxinApp .home-scroll{ margin-top:0 !important; padding:0 0 6px !important; }
+  #jingxinHost #homeMoodBlock{ margin-top:-8px !important; }
+  #jingxinHost #homeMoodBlock .home-tools{ top:7px !important; right:10px !important; }
+  #jingxinHost #homeNoiseBlock{ padding-top:6px !important; padding-bottom:4px !important; }
+  #jingxinHost .noise-purr-mute{ font-size:.68rem; padding:2px 7px; min-height:26px; }
+}
 
-#jingxinHost .chart-wrap{width:100%;margin:6px 0 4px}
-#jingxinHost .chart-wrap svg{display:block;width:100%;height:auto;overflow:visible}
-#jingxinHost .chart-hint{font-size:14px;color:var(--muted);min-height:1.4em}
-
-#jingxinHost .list-item{display:flex;flex-direction:column;gap:6px;padding:14px 0;border-bottom:1px solid var(--line)}
-#jingxinHost .list-item:last-child{border-bottom:0}
-#jingxinHost .list-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
-#jingxinHost .list-mood{display:inline-flex;align-items:center;gap:6px;font-weight:700}
-#jingxinHost .list-date{color:var(--muted);font-size:15px}
-#jingxinHost .list-note{font-size:16px}
-#jingxinHost .list-actions{display:flex;gap:8px}
-#jingxinHost .list-actions button{font-size:15px;padding:8px 16px;min-height:40px}
-#jingxinHost .gentle{background:#FFF6EC;border:1px solid #F0DFC8;border-radius:18px;padding:14px;margin-bottom:12px;font-size:15px;color:#7A5A40;display:none}
-#jingxinHost .gentle.show{display:block}
-#jingxinHost .lantern-status{font-size:17px;margin:0 0 10px}
-#jingxinHost .about{margin:0;color:var(--muted)}
-
-/* 支援 */
-#jingxinHost .support-intro{margin:0 0 12px;color:var(--muted);font-size:15px}
-#jingxinHost .tabs{display:flex;gap:8px;margin-bottom:12px}
-#jingxinHost .tabs button{all:unset;box-sizing:border-box;flex:1;text-align:center;border-radius:999px;padding:10px 8px;background:#F0E8DC;color:#8A7B6C;font:700 16px system-ui,-apple-system,"PingFang HK",sans-serif;cursor:pointer}
-#jingxinHost .tabs button.on{background:#4A3F36;color:#FFF9F1}
-#jingxinHost .helpline{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 0;border-bottom:1px solid var(--line)}
-#jingxinHost .helpline:last-child{border-bottom:0}
-#jingxinHost .helpline .name{font-weight:700;font-size:17px}
-#jingxinHost .helpline .meta{font-size:14px;color:var(--muted);margin-top:2px}
-#jingxinHost .helpline a{display:inline-flex;align-items:center;justify-content:center;min-width:80px;min-height:42px;padding:8px 12px;border-radius:999px;background:var(--green-soft);color:#2F5538;text-decoration:none;font-weight:700;font-size:15px}
-#jingxinHost .support-pane{display:none}
-#jingxinHost .support-pane.on{display:block}
-
-/* 底部導覽 */
-#jingxinHost .nav{position:absolute;left:0;right:0;bottom:0;height:calc(var(--nav-h) + var(--safe-b));padding-bottom:var(--safe-b);background:rgba(255,252,250,.95);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);z-index:10}
-#jingxinHost .nav button{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:500 13px system-ui,-apple-system,"PingFang HK",sans-serif;color:#9A8878;cursor:pointer;text-align:center}
-#jingxinHost .nav button.on{color:#B5657A;font-weight:700}
-#jingxinHost .nav .ico{font-size:22px;line-height:1.1}
-
-/* 改一句 */
-#jingxinHost .modal-mask{position:absolute;inset:0;background:rgba(50,40,30,.35);z-index:30;display:none;align-items:flex-end;justify-content:center}
-#jingxinHost .modal-mask.open{display:flex}
-#jingxinHost .modal{width:100%;background:var(--paper);border-radius:24px 24px 0 0;padding:18px 14px calc(18px + var(--safe-b))}
-#jingxinHost .modal h3{margin:0 0 12px;font-size:19px;text-align:center}
-#jingxinHost .edit-wrap{margin-top:10px}
-#jingxinHost .sheet-actions{display:flex;gap:10px;margin-top:12px}
-#jingxinHost .sheet-actions .btn{flex:1}
-#jingxinHost .toast{position:absolute;left:50%;bottom:calc(var(--nav-h) + 24px);transform:translateX(-50%) translateY(20px);background:#4A3F36;color:#FFF9F1;padding:10px 16px;border-radius:999px;opacity:0;transition:.25s;z-index:40;font-size:15px;pointer-events:none;white-space:nowrap}
-#jingxinHost .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-#jingxinHost .empty{text-align:center;color:var(--muted);padding:24px 8px}
-
-/* 首頁：小屋打開時收起首頁內容同語言掣 */
-body.jingxin-open{overflow:hidden}
-body.jingxin-open #pick{visibility:hidden}
-body.jingxin-open #langsw{display:none}
-
-/* ===== 使用問題修正（只限 #jingxinHost） ===== */
-#jingxinHost{--nav-h:72px}
-/* 底部導覽：固定喺畫面底，三格各三分一，撳位至少 64px */
-#jingxinHost .nav{position:absolute;left:0;right:0;bottom:0;height:calc(var(--nav-h) + var(--safe-b));min-height:calc(68px + var(--safe-b));padding:4px 4px var(--safe-b);background:#FFFCF8;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);gap:4px;z-index:20;pointer-events:auto}
-#jingxinHost .nav button{all:unset;box-sizing:border-box;min-height:64px;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:16px;font:600 15px/1.2 system-ui,-apple-system,"PingFang HK",sans-serif;color:#4E4036;cursor:pointer;text-align:center}
-#jingxinHost .nav button.on{background:#F3DDE2;color:#7A2F45;font-weight:700}
-#jingxinHost .nav .ico{font-size:24px;line-height:1.1}
-#jingxinHost .page{padding-bottom:calc(96px + var(--safe-b) + 8px)}
-
-/* 返首頁：正常排喺內容上面，唔浮喺卡上面 */
-#jingxinHost .jx-backbar{position:static;flex:0 0 auto}
-#jingxinHost .jx-backbar .jx-close{min-height:44px;padding:8px 16px;font-size:16px;color:#3E3026;background:#EADCCB}
-
-/* 月曆：首頁同紀錄一樣 */
-#jingxinHost .duo{display:flex;flex-direction:column;gap:10px}
-#jingxinHost .jx-cal{padding:12px 10px}
-#jingxinHost .cal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:18px;color:#3E3026}
-#jingxinHost .cal-head button{all:unset;box-sizing:border-box;background:#F0E8DC;border-radius:12px;width:44px;height:44px;min-width:44px;min-height:44px;font-size:24px;cursor:pointer;text-align:center;line-height:44px;color:#3E3026}
-#jingxinHost .cal-head button:disabled{opacity:.35;cursor:default}
-#jingxinHost .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
-#jingxinHost .cal-grid .dow{color:#4E4036;font-size:15px;font-weight:600;padding:6px 0}
-#jingxinHost .cal-day{all:unset;box-sizing:border-box;width:100%;min-height:44px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;font:500 16px system-ui,-apple-system,"PingFang HK",sans-serif;color:#3E3026;cursor:pointer;border:2px solid transparent}
-#jingxinHost .cal-day.muted{cursor:default}
-#jingxinHost .cal-day.today{background:#FFF1D8;font-weight:700}
-#jingxinHost .cal-day.selected{border-color:#8A5A3C;background:#F6E3CF;font-weight:700;box-shadow:0 0 0 2px #FFFCF8 inset}
-#jingxinHost .cal-day .dot{width:7px;height:7px;border-radius:50%;margin-top:2px}
-#jingxinHost .cal-detail{margin-top:10px;padding:10px 12px;border-radius:12px;background:#FBF3E8;color:#3E3026;font-size:16px;line-height:1.45;min-height:44px}
-#jingxinHost .cal-today-btn{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:center;margin:10px auto 0;min-height:44px;padding:8px 20px;border-radius:999px;background:#4E4036;color:#FFF9F1;font:700 16px system-ui,-apple-system,"PingFang HK",sans-serif;cursor:pointer}
-#jingxinHost .cal-today-btn[hidden]{display:none}
-
-/* 空圖表縮短 */
-#jingxinHost .chart-wrap.empty-chart svg{max-height:72px}
-
-/* 未儲存 */
-#jingxinHost .unsaved-badge{flex:0 0 auto;display:inline-flex;align-items:center;min-height:28px;padding:3px 9px;border-radius:999px;background:#F8D7D0;color:#7A2F2F;border:1px solid #E6A99E;font-size:14px;font-weight:700;white-space:nowrap}
-#jingxinHost .unsaved-badge[hidden]{display:none}
-#jingxinHost .note-row{flex-wrap:wrap}
-#jingxinHost .skip-link{min-height:44px;display:inline-flex;align-items:center;padding:6px 10px;font-size:15px;color:#4E4036}
-
-/* 揀中心情：圈同字唔好重疊 */
-#jingxinHost .mood{gap:12px;padding:8px 0 4px}
-#jingxinHost .mood .lab{font-size:14px;color:#4E4036}
-
-/* 可讀性：主要文字至少 16px，次要至少 14px，深啡色 */
-#jingxinHost .date{color:#4E4036;font-size:16px}
-#jingxinHost .wx .place{font-size:14px;color:#3E4A50}
-#jingxinHost .wx.need .temp{font-size:15px;color:#5A4028}
-#jingxinHost .wx.need .place{font-size:14px;color:#4E4036}
-#jingxinHost .wx{min-height:44px}
-#jingxinHost .greet .soft{font-size:16px;color:#6E4A44}
-#jingxinHost .mood-card h2,#jingxinHost .card h2{font-size:18px}
-#jingxinHost .quest-hint{font-size:14px;color:#5A4838}
-#jingxinHost .orb-title{font-size:16px}
-#jingxinHost .count{font-size:15px;color:#3E4660}
-#jingxinHost .orb-note{font-size:15px;color:#45405E}
-#jingxinHost .reminder .label{font-size:15px}
-#jingxinHost .rem-sub{font-size:14px;color:#6A4E38}
-#jingxinHost .summary .lbl{font-size:15px;color:#4E4036}
-#jingxinHost .chart-hint{font-size:15px;color:#4E4036}
-#jingxinHost .list-date{font-size:15px;color:#4E4036}
-#jingxinHost .list-actions button{min-height:44px;font-size:16px}
-#jingxinHost .gentle{font-size:16px}
-#jingxinHost .about{font-size:16px;color:#4E4036}
-#jingxinHost .support-intro{font-size:15px;color:#4E4036}
-#jingxinHost .helpline .meta{font-size:15px;color:#4E4036}
-#jingxinHost .tabs button{min-height:44px;font-size:16px}
-#jingxinHost .helpline a{min-height:44px}
-#jingxinHost .empty{font-size:16px;color:#4E4036}
-#jingxinHost .note-wrap input::placeholder{color:#6B5847}
-#jingxinHost .lantern-badge{font-size:14px}
-
-/* 首頁小屋卡副題：唔好淨係一個「情」字跌落第二行 */
-#cardJingxin .sb{white-space:nowrap}
-/* 修正：儲存保持喺一句輸入旁邊；日期唔好斷行；導覽三格足三分一 */
-#jingxinHost .note-row{flex-wrap:nowrap}
-#jingxinHost .note-wrap{flex:1 1 0}
-#jingxinHost .date{white-space:nowrap}
-#jingxinHost .nav{padding:4px 0 var(--safe-b);gap:0}
-
-#jingxinHost .cal-today-btn{margin:0 auto 8px}
-
-/* 未儲存標籤：放喺一句輸入框上面、靠右（儲存掣上面），唔佔輸入框位置；冇未儲存時唔顯示、唔佔位 */
-#jingxinHost .note-card > .unsaved-badge{display:flex;width:max-content;margin:0 2px 6px auto}
-#jingxinHost .note-card > .unsaved-badge[hidden]{display:none}
+/* v19b: 主頁底部預留位改為剛好等於導覽高度，捲動區延伸到導覽上邊，好好錫自己標題可以喺導覽上面露出 */
+#jingxinHost #jingxinApp .page#page-home{
+  padding-bottom: calc(var(--nav-h, 76px) + var(--safe-b, 0px)) !important;
+}
