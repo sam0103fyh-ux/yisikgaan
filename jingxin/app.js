@@ -50,19 +50,44 @@
       { id: "boy", label: "男生" },
       { id: "neutral", label: "不指定" },
     ],
+    hair: [
+      { id: "long", label: "長髮" },
+      { id: "short", label: "短髮" },
+      { id: "bun", label: "紮髻" },
+      { id: "braid", label: "麻花辮" },
+      { id: "twintail", label: "雙馬尾" },
+      { id: "undercut", label: "剷青" },
+      { id: "slick", label: "油頭" },
+      { id: "bald", label: "光頭" },
+    ],
     cat: [
       { id: "orange", label: "橙色" },
       { id: "white", label: "白色" },
       { id: "tabby", label: "虎斑" },
       { id: "black", label: "黑色" },
+      { id: "siamese", label: "暹羅貓" },
+      { id: "maine-coon", label: "緬因貓" },
     ],
     shirt: [
-      { id: "cream", label: "米色" },
+      { id: "beige", label: "米色" },
       { id: "pink", label: "粉色" },
       { id: "blue", label: "藍色" },
       { id: "green", label: "綠色" },
     ],
   };
+  const HAIR_DEFAULT = { girl: "long", boy: "short", neutral: "short" };
+  const V4_BASE = "jingxin/assets/cabin/v4/";
+  const V4_HAIR_CARDS = "jingxin/assets/cabin/v4hair-cards/";
+  function normShirt(s) {
+    if (s === "cream") return "beige";
+    return ["beige", "pink", "blue", "green"].includes(s) ? s : "beige";
+  }
+  function normGender(g) {
+    return ["girl", "boy", "neutral"].includes(g) ? g : "girl";
+  }
+  function normCat(c) {
+    return ["orange", "white", "tabby", "black", "siamese", "maine-coon"].includes(c) ? c : "orange";
+  }
 
   const SUPPORT = {
     hk: [
@@ -106,9 +131,10 @@
         todos: Array.isArray(data.todos) ? data.todos : DEFAULT_TODOS.map((t) => ({ ...t, done: false })),
         settings: {
           autoPeriod: data.settings?.autoPeriod !== false,
-                    gender: data.settings?.gender || "girl",
-          cat: data.settings?.cat || "orange",
-          shirt: data.settings?.shirt || "cream",
+          gender: normGender(data.settings?.gender),
+          hair: data.settings?.hair || HAIR_DEFAULT[normGender(data.settings?.gender)] || "long",
+          cat: normCat(data.settings?.cat),
+          shirt: normShirt(data.settings?.shirt),
         },
         orbDays: data.orbDays || {},
       };
@@ -122,7 +148,7 @@
       orbs: 0,
       lantern: false,
       todos: DEFAULT_TODOS.map((t) => ({ ...t, done: false })),
-      settings: { autoPeriod: true, gender: "girl", cat: "orange", shirt: "cream" },
+      settings: { autoPeriod: true, gender: "girl", hair: "long", cat: "orange", shirt: "beige" },
       orbDays: {},
     };
   }
@@ -176,7 +202,8 @@
       b.className = "mood-btn" + (selected === m.id ? " on" : "");
       b.dataset.id = m.id;
       b.dataset.mood = m.id;
-      b.innerHTML = `<img src="${m.img}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span class="face-fallback" style="display:none;align-items:center;justify-content:center;font-size:28px;width:64px;height:64px;border-radius:16px;background:${m.color}33">${m.face}</span><span class="mlabel">${m.label}</span>`;
+      b.setAttribute("aria-pressed", selected === m.id ? "true" : "false");
+      b.innerHTML = `<span class="mood-check" aria-hidden="true">✓</span><img src="${m.img}" alt="" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span class="face-fallback" style="display:none;align-items:center;justify-content:center;font-size:28px;width:64px;height:64px;border-radius:16px;background:${m.color}33">${m.face}</span><span class="mlabel">${m.label}</span>`;
       b.addEventListener("click", () => onPick(m.id));
       container.appendChild(b);
     });
@@ -238,7 +265,8 @@
       toast("揀一個心情先");
       return;
     }
-    const note = ($("#noteInput")?.value || "").trim();
+    const moodPageHidden = !$("#page-mood") || $("#page-mood").classList.contains("hidden");
+    const note = ((moodPageHidden && homeNote ? homeNote.value : (moodNote?.value || homeNote?.value || "")) || "").trim();
     const entry = {
       id: "e" + Date.now(),
       date: todayKey(),
@@ -254,7 +282,11 @@
     renderHistoryBits();
     const hint = $("#moodSavedHint");
     if (hint) hint.textContent = "已儲存。返主頁會見到貓貓心心。";
-    toast("儲存咗 ♡");
+    toast("記低咗");
+    const hc = $("#homeMoodConfirm");
+    if (hc) hc.textContent = "記低咗 ♡ 今日嘅心情同句子已經留喺呢部機。";
+    if (homeNote) homeNote.value = note;
+    if (moodNote) moodNote.value = note;
     updateQuestHint();
   }
 
@@ -268,6 +300,9 @@
   function pickMood(id) {
     selectedMood = id;
     renderMoodButtons($("#moodRow"), selectedMood, pickMood);
+    renderMoodButtons($("#moodRowHome"), selectedMood, pickMood);
+    const c = $("#homeMoodConfirm");
+    if (c) c.textContent = "";
   }
 
   function updateQuestHint() {
@@ -278,7 +313,7 @@
   }
 
 
-  let purrMuted = false;
+  let purrMuted = true;
   let purrNodes = null;
   let purrCtx = null;
 
@@ -286,8 +321,8 @@
   let purrTimer = null;
   let purrLive = [];
 
-  function purrBurst() {
-    if (!purrOn || purrMuted) return;
+  function purrBurst(forceOnce) {
+    if (!forceOnce && (!purrOn || purrMuted)) return;
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
@@ -334,22 +369,18 @@
   function updatePurrMuteBtn() {
     const muteBtn = $("#purrMute");
     if (!muteBtn) return;
-    muteBtn.classList.toggle("on", purrMuted);
-    muteBtn.textContent = purrMuted ? "🐱 呼嚕聲：靜音" : "🐱 呼嚕聲：開";
-    muteBtn.setAttribute("aria-pressed", purrMuted ? "false" : "true");
-    muteBtn.setAttribute("aria-label", purrMuted ? "呼嚕聲已靜音，撳一下開返" : "呼嚕聲開住，撳一下靜音");
+    const isOn = purrOn && !purrMuted;
+    muteBtn.classList.toggle("on", !isOn);
+    muteBtn.textContent = isOn ? "🐱 呼嚕聲：開" : "🐱 呼嚕聲：關";
+    muteBtn.setAttribute("aria-pressed", isOn ? "true" : "false");
+    muteBtn.setAttribute("aria-label", isOn ? "呼嚕聲開住，撳一下關" : "呼嚕聲已關，撳一下開返");
   }
 
   function playPurr() {
-    // 撳貓：開關呼嚕聲
-    purrOn = !purrOn;
-    if (purrOn) {
-      if (!purrMuted) purrLoop();
-      toast("呼嚕聲開");
-    } else {
-      stopPurrSound();
-      toast("呼嚕聲關");
-    }
+    // 撳貓：播撒嬌動畫＋短呼嚕聲（永唔自動播放；連續呼嚕預設關）
+    triggerCatAffection();
+    purrBurst(true);
+    toast("貓貓撒嬌緊 ♡");
   }
 
   function setRainFx(on) {
@@ -364,9 +395,9 @@
     const period = state.settings.autoPeriod !== false ? periodLabel(now).key : (state.settings.forcePeriod || "midday");
     // 底圖永遠 cabin-scene（raw 純裁），像素唔改；時段只改 data-period 透明疊層
     if (scene) {
-      const fixed = "jingxin/assets/cabin/cabin-full.png";
-      if (!scene.getAttribute("src") || !String(scene.getAttribute("src")).includes("cabin-raw.png")) {
-        scene.src = fixed;
+      const fixed = V4_BASE + "cabin-base-no-character-no-cat.jpg";
+      if (scene.getAttribute("src") !== fixed) {
+        scene.setAttribute("src", fixed);
       }
     }
     const stage = $("#cabinStage");
@@ -400,24 +431,1003 @@
     if ($("#cabinSoft")) $("#cabinSoft").textContent = softMap[key] || softMap.midday;
   }
 
+  // v4 官方素材疊層與自然安靜實時貓貓動畫（零改圖、零濾鏡、雙緩衝淡入淡出）
+  // v4b：瞓覺只做貼地慢呼吸（底部中心 scaleY 1.000–1.015，4.5 秒），行路每幀連續移動＋按路程同步腳步
+  const CAT_BASE_W = 22.0;          // 統一比例，全程唔突變大細
+  const CAT_MAINE_SCALE = 1.15;     // 緬因貓放大約 15%
+  const CAT_ANCHOR_TY = -94.5;      // v4 全部 120 幀統一底部留白 14/256 (5.47%)
+  const BREATH_MS = 4500;           // 呼吸週期 4.5 秒
+  const BREATH_AMP = 0.012;         // scaleY 1.000 → 1.015
+  const WALK_PEAK_PXPS = 16;        // 三次方緩入緩出嘅最高速度（390px 闊手機基準）≈ 12–18 px/s
+  const WALK_FRAME_PEAK_MS = 105;   // 最高速時每格約 105ms（90–120ms）
+  const WALK_FRAME_MAX_HOLD_MS = 140;
+  const WALK_FRAME_MIN_MS = 90;
+
+  const urlParams = (() => {
+    try { return new URLSearchParams(window.location.search); } catch (e) { return new URLSearchParams(); }
+  })();
+  const CAT_MODE = urlParams.get("cattest") === "rig60"
+    ? "rig60"
+    : (urlParams.get("cattest") === "rigslowmo"
+      ? "rigslowmo"
+      : (urlParams.get("cattest") === "realtime30"
+        ? "realtime30"
+        : (urlParams.get("cattest") === "realtime60"
+          ? "realtime60"
+          : (urlParams.get("catdemo") === "1" ? "demo" : "realtime"))));
+
+  function randRange(minMs, maxMs) {
+    return minMs + Math.random() * (maxMs - minMs);
+  }
+
+  // 自動暫停偵測：頁面隱藏 / 減少動態偏好 / 省電模式
+  let powerSaving = !!(navigator.connection && navigator.connection.saveData);
+  const reducedMotionMQ = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  function isAnimPaused() {
+    if (document.hidden) return true;
+    if (reducedMotionMQ && reducedMotionMQ.matches) return true;
+    if (powerSaving) return true;
+    return false;
+  }
+  function syncPauseClass() {
+    const stage = $("#cabinStage");
+    if (stage) stage.classList.toggle("cabin-paused", isAnimPaused());
+  }
+  if (navigator.getBattery) {
+    navigator.getBattery().then((bat) => {
+      const upd = () => {
+        powerSaving = !!(navigator.connection && navigator.connection.saveData) || (!bat.charging && bat.level <= 0.2);
+        syncPauseClass();
+      };
+      upd();
+      bat.addEventListener("levelchange", upd);
+      bat.addEventListener("chargingchange", upd);
+    }).catch(() => {});
+  }
+  document.addEventListener("visibilitychange", syncPauseClass);
+  if (reducedMotionMQ && reducedMotionMQ.addEventListener) {
+    reducedMotionMQ.addEventListener("change", syncPauseClass);
+  }
+
+  const SEQ_WAKE  = [1, 2, 1, 2];
+  const SEQ_STRETCH = [1, 2, 3, 3, 2, 1];
+  const SEQ_SIT = [1, 2, 3, 4, 3, 2];
+  const SEQ_AFFECTION = [1, 2, 3, 4, 3, 2];
+
+  // 瞓覺：大部分時間用 sleep-1 貼地呼吸；偶爾先慢慢淡入一個輕微郁尾巴尖／耳仔嘅瞓覺格
+  // （maine-coon 嘅 sleep-3 係坐起身，會令成隻貓離墊，所以永遠唔用嚟做呼吸）
+  function subtleSleepAlt() {
+    return catAnim.breed === "maine-coon" ? 4 : 3;
+  }
+
+  const catAnim = {
+    breed: "orange",
+    state: "sleep",
+    seqIdx: 0,
+    x: 56,
+    y: 92,
+    fromX: 56,
+    fromY: 92,
+    toX: 56,
+    toY: 92,
+    flipX: false,
+    bobPx: 0,
+    swayDeg: 0,
+    breathSy: 1,
+    stateStart: performance.now(),
+    stateDur: 240000,
+    lastFrameAt: performance.now(),
+    activeBuf: "a",
+    shownSrc: "",
+    rafId: null,
+    pausedAt: null,
+    lastTick: null,
+    cyclesSinceAffection: 0,
+    // 瞓覺細動作
+    sleepAltNextAt: 0,
+    sleepAltUntil: 0,
+    sleepShowingAlt: false,
+    // 行路
+    stridePhase: 0,
+    walkFrameIdx: 0,
+    lastWalkFrameAt: 0,
+    distPx: 1,
+    strideLenPx: 1.6,
+    preloaded: new Set(),
+  };
+
+  function preloadCatBreed(breed) {
+    if (catAnim.preloaded.has(breed)) return;
+    catAnim.preloaded.add(breed);
+    ["sleep", "stretch", "walk", "sit-window", "affection"].forEach((st) => {
+      for (let i = 1; i <= 4; i++) {
+        const im = new Image();
+        im.src = V4_BASE + "cat/" + breed + "/" + st + "-" + i + ".png";
+      }
+    });
+  }
+
+  function isWalkingState(st) {
+    return st === "walk-1" || st === "walk-2" || st === "walk-back" || st === "walk-to-affection" || st === "walk-from-affection";
+  }
+
+  function stateSpriteAndSeq(st) {
+    if (st === "sleep") return { sp: "sleep", seq: [1], fms: 1e9 };
+    if (st === "wake-sit" || st === "walk-pause" || st === "settle-sit") {
+      return { sp: "sit-window", seq: SEQ_WAKE, fms: CAT_MODE === "demo" ? 420 : 1400 };
+    }
+    if (st === "stretch") return { sp: "stretch", seq: SEQ_STRETCH, fms: CAT_MODE === "demo" ? 230 : 500 };
+    if (isWalkingState(st)) return { sp: "walk", seq: [1, 2, 3, 4], fms: 105 };
+    if (st === "sit-window") return { sp: "sit-window", seq: SEQ_SIT, fms: CAT_MODE === "demo" ? 360 : 900 };
+    if (st === "affection") return { sp: "affection", seq: SEQ_AFFECTION, fms: CAT_MODE === "demo" ? 300 : 450 };
+    return { sp: "sleep", seq: [1], fms: 1e9 };
+  }
+
+  function stageSize() {
+    const stage = $("#cabinStage");
+    return {
+      w: (stage && stage.clientWidth) ? stage.clientWidth : 390,
+      h: (stage && stage.clientHeight) ? stage.clientHeight : 303,
+    };
+  }
+
+  function distPxBetween(x1, y1, x2, y2) {
+    const s = stageSize();
+    return Math.hypot(((x2 - x1) / 100) * s.w, ((y2 - y1) / 100) * s.h);
+  }
+
+  function walkDurationMs(x1, y1, x2, y2) {
+    const distPx = distPxBetween(x1, y1, x2, y2);
+    const k = stageSize().w / 390;
+    if (CAT_MODE === "demo") return Math.max(950, Math.round((distPx / (38 * k)) * 1000));
+    // 三次方緩入緩出：最高速度 = 1.5 × 平均速度
+    return Math.max(1200, Math.round((3 * distPx / (WALK_PEAK_PXPS * k)) * 1000));
+  }
+
+  function easeInOutCubic(t) {
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  }
+  function easeInOutCubicDeriv(t) {
+    return t < 0.5 ? 12 * t * t : 12 * (1 - t) * (1 - t);
+  }
+
+  // fade: "pose" 250ms（預設）｜"sleep" 600ms｜"walk" 60ms｜instant
+  function crossfadeCatSprite(box, src, fade) {
+    if (!box) return;
+    const a = box.querySelector(".ccl-cat-a");
+    const b = box.querySelector(".ccl-cat-b");
+    if (!a || !b) return;
+    const instant = fade === "instant";
+    if (catAnim.shownSrc === src && !instant) return;
+    catAnim.shownSrc = src;
+    if (instant) {
+      a.style.transitionDuration = "0ms";
+      b.style.transitionDuration = "0ms";
+      a.setAttribute("src", src);
+      a.classList.add("active");
+      b.classList.remove("active");
+      catAnim.activeBuf = "a";
+      requestAnimationFrame(() => { a.style.transitionDuration = ""; b.style.transitionDuration = ""; });
+      return;
+    }
+    const dur = fade === "sleep" ? "600ms" : (fade === "walk" ? "60ms" : "250ms");
+    const nextBuf = catAnim.activeBuf === "a" ? "b" : "a";
+    const incoming = nextBuf === "a" ? a : b;
+    const outgoing = nextBuf === "a" ? b : a;
+    const doSwap = () => {
+      incoming.style.transitionDuration = dur;
+      outgoing.style.transitionDuration = dur;
+      incoming.classList.add("active");
+      outgoing.classList.remove("active");
+      catAnim.activeBuf = nextBuf;
+    };
+    if (incoming.getAttribute("src") === src && incoming.complete) {
+      doSwap();
+    } else {
+      incoming.onload = () => { incoming.onload = null; doSwap(); };
+      incoming.setAttribute("src", src);
+      if (incoming.complete) { incoming.onload = null; doSwap(); }
+    }
+  }
+
+  function currentSpriteSrc() {
+    const info = stateSpriteAndSeq(catAnim.state);
+    let frameNum;
+    if (catAnim.state === "sleep") frameNum = catAnim.sleepShowingAlt ? subtleSleepAlt() : 1;
+    else if (isWalkingState(catAnim.state)) frameNum = (catAnim.walkFrameIdx % 4) + 1;
+    else frameNum = info.seq[catAnim.seqIdx % info.seq.length];
+    return { sp: info.sp, src: V4_BASE + "cat/" + catAnim.breed + "/" + info.sp + "-" + frameNum + ".png" };
+  }
+
+  function renderHomeCat(instant, fadeOverride) {
+    const wrap = document.getElementById("cclHome");
+    if (!wrap) return;
+    const box = wrap.querySelector(".ccl-cat-box");
+    const sh = wrap.querySelector(".ccl-cat-shadow");
+    const cur = currentSpriteSrc();
+    const wPct = catAnim.breed === "maine-coon" ? +(CAT_BASE_W * CAT_MAINE_SCALE).toFixed(2) : CAT_BASE_W;
+
+    if (box) {
+      let fade = "pose";
+      if (instant) fade = "instant";
+      else if (fadeOverride) fade = fadeOverride;
+      else if (catAnim.state === "sleep" && cur.sp === "sleep" && /\/sleep-/.test(box.querySelector(".ccl-cat-img.active")?.getAttribute("src") || "")) fade = "sleep";
+      else if (isWalkingState(catAnim.state) && cur.sp === "walk" && /\/walk-/.test(box.querySelector(".ccl-cat-img.active")?.getAttribute("src") || "")) fade = "walk";
+      crossfadeCatSprite(box, cur.src, fade);
+      box.style.left = catAnim.x.toFixed(3) + "%";
+      box.style.top = catAnim.y.toFixed(3) + "%";
+      box.style.width = wPct + "%";
+      let tf = "translate(-50%, " + CAT_ANCHOR_TY + "%)";
+      if (catAnim.flipX) tf += " scaleX(-1)";
+      if (catAnim.state === "sleep") {
+        tf += " scaleY(" + catAnim.breathSy.toFixed(5) + ")";
+      } else if (isWalkingState(catAnim.state)) {
+        if (catAnim.bobPx) tf += " translateY(" + catAnim.bobPx.toFixed(3) + "px)";
+        if (catAnim.swayDeg) tf += " rotate(" + catAnim.swayDeg.toFixed(3) + "deg)";
+      }
+      box.style.transform = tf;
+      box.classList.toggle("cat-sleeping", catAnim.state === "sleep");
+      box.classList.toggle("cat-walking", isWalkingState(catAnim.state));
+
+      const zzz = box.querySelector(".ccl-cat-zzz");
+      if (zzz) zzz.classList.toggle("show", catAnim.state === "sleep");
+      const heart = box.querySelector(".ccl-cat-heart");
+      if (heart) heart.classList.toggle("show", catAnim.state === "affection");
+    }
+    if (sh) {
+      sh.style.left = catAnim.x.toFixed(3) + "%";
+      sh.style.top = (catAnim.y - 0.6).toFixed(3) + "%";
+      sh.style.width = (wPct * 0.76).toFixed(2) + "%";
+      sh.style.height = "3.4%";
+    }
+    const hot = $("#catHotspot");
+    if (hot) {
+      hot.style.left = Math.max(0, catAnim.x - wPct * 0.55).toFixed(2) + "%";
+      hot.style.top = Math.max(0, catAnim.y - 22).toFixed(2) + "%";
+      hot.style.width = (wPct * 1.1).toFixed(2) + "%";
+      hot.style.height = "24%";
+    }
+  }
+
+  function renderPreviewCat(breed) {
+    const wrap = document.getElementById("cclPreview");
+    if (!wrap) return;
+    const img = wrap.querySelector(".ccl-cat");
+    const sh = wrap.querySelector(".ccl-cat-shadow");
+    const wPct = breed === "maine-coon" ? +(CAT_BASE_W * CAT_MAINE_SCALE).toFixed(2) : CAT_BASE_W;
+    const src = V4_BASE + "cat/" + breed + "/sleep-1.png";
+    if (img) {
+      if (img.getAttribute("src") !== src) img.setAttribute("src", src);
+      img.style.left = "56%";
+      img.style.top = "92%";
+      img.style.width = wPct + "%";
+      img.style.transform = "translate(-50%, " + CAT_ANCHOR_TY + "%)";
+    }
+    if (sh) {
+      sh.style.left = "56%";
+      sh.style.top = "91.4%";
+      sh.style.width = (wPct * 0.76).toFixed(2) + "%";
+      sh.style.height = "3.4%";
+    }
+  }
+
+  function setCatState(nextState, instant) {
+    // force fixed sleep for ordinary cat
+    nextState = "sleep";
+    const now = performance.now();
+    catAnim.state = nextState;
+    catAnim.seqIdx = 0;
+    catAnim.stateStart = now;
+    catAnim.lastFrameAt = now;
+    catAnim.bobPx = 0;
+    catAnim.swayDeg = 0;
+    catAnim.breathSy = 1;
+    const M30 = CAT_MODE === "realtime30";
+
+    if (nextState === "sleep") {
+      catAnim.x = 56; catAnim.y = 92; catAnim.flipX = false;
+      catAnim.stateDur = CAT_MODE === "demo" ? 1600
+        : (M30 ? 16000 : (CAT_MODE === "realtime60" ? 34000 : randRange(180000, 480000)));
+      catAnim.sleepShowingAlt = false;
+      catAnim.sleepAltNextAt = now + (M30 ? 6500 : randRange(9000, 16000));
+      catAnim.sleepAltUntil = 0;
+    } else if (nextState === "wake-sit") {
+      catAnim.x = 56; catAnim.y = 92; catAnim.flipX = false;
+      catAnim.stateDur = CAT_MODE === "demo" ? 1000
+        : (M30 ? 2000 : (CAT_MODE === "realtime60" ? 7000 : randRange(20000, 40000)));
+    } else if (nextState === "stretch") {
+      catAnim.x = 54; catAnim.y = 93; catAnim.flipX = false;
+      catAnim.stateDur = CAT_MODE === "demo" ? 1600 : 3000;
+    } else if (nextState === "walk-1") {
+      catAnim.fromX = catAnim.x; catAnim.fromY = catAnim.y;
+      if (M30) { catAnim.toX = 50.4; catAnim.toY = 92; }
+      else { catAnim.toX = 62; catAnim.toY = 90; }
+      catAnim.flipX = catAnim.toX < catAnim.fromX;
+      catAnim.stateDur = walkDurationMs(catAnim.fromX, catAnim.fromY, catAnim.toX, catAnim.toY);
+    } else if (nextState === "walk-pause") {
+      catAnim.flipX = M30 ? true : false;
+      catAnim.stateDur = CAT_MODE === "demo" ? 1000
+        : (M30 ? 2500 : (CAT_MODE === "realtime60" ? 6000 : randRange(5000, 15000)));
+    } else if (nextState === "walk-2") {
+      catAnim.fromX = catAnim.x; catAnim.fromY = catAnim.y;
+      if (M30) { catAnim.toX = 44.8; catAnim.toY = 92; }
+      else { catAnim.toX = 68; catAnim.toY = 88; }
+      catAnim.flipX = catAnim.toX < catAnim.fromX;
+      catAnim.stateDur = walkDurationMs(catAnim.fromX, catAnim.fromY, catAnim.toX, catAnim.toY);
+    } else if (nextState === "sit-window") {
+      if (!M30) { catAnim.x = 68; catAnim.y = 88; }
+      catAnim.flipX = false;
+      catAnim.stateDur = CAT_MODE === "demo" ? 1600 : (M30 ? 60000 : randRange(120000, 300000));
+    } else if (nextState === "walk-back") {
+      catAnim.fromX = catAnim.x; catAnim.fromY = catAnim.y;
+      catAnim.toX = 56; catAnim.toY = 92; catAnim.flipX = catAnim.toX < catAnim.fromX;
+      catAnim.stateDur = walkDurationMs(catAnim.fromX, catAnim.fromY, catAnim.toX, catAnim.toY);
+    } else if (nextState === "settle-sit") {
+      catAnim.x = 56; catAnim.y = 92; catAnim.flipX = false;
+      catAnim.stateDur = CAT_MODE === "demo" ? 800 : randRange(3000, 5000);
+    } else if (nextState === "walk-to-affection") {
+      catAnim.fromX = catAnim.x; catAnim.fromY = catAnim.y;
+      catAnim.toX = 42; catAnim.toY = 94;
+      catAnim.flipX = catAnim.toX < catAnim.fromX;
+      catAnim.stateDur = walkDurationMs(catAnim.fromX, catAnim.fromY, catAnim.toX, catAnim.toY);
+    } else if (nextState === "affection") {
+      catAnim.x = 42; catAnim.y = 94; catAnim.flipX = false;
+      catAnim.stateDur = CAT_MODE === "demo" ? 2000 : 4200;
+    } else if (nextState === "walk-from-affection") {
+      catAnim.fromX = catAnim.x; catAnim.fromY = catAnim.y;
+      catAnim.toX = 56; catAnim.toY = 92; catAnim.flipX = catAnim.toX < catAnim.fromX;
+      catAnim.stateDur = walkDurationMs(catAnim.fromX, catAnim.fromY, catAnim.toX, catAnim.toY);
+    }
+    if (isWalkingState(nextState)) {
+      catAnim.distPx = Math.max(1, distPxBetween(catAnim.fromX, catAnim.fromY, catAnim.toX, catAnim.toY));
+      const k = stageSize().w / 390;
+      // 最高速時每格約 105ms：一步（一格）= 最高速 × 105ms
+      catAnim.strideLenPx = Math.max(0.6, WALK_PEAK_PXPS * k * (WALK_FRAME_PEAK_MS / 1000));
+      catAnim.walkFrameIdx = 0;
+      catAnim.stridePhase = 0;
+      catAnim.lastWalkFrameAt = now;
+    }
+    renderHomeCat(instant);
+  }
+
+  function triggerCatAffection() {
+    // keep sleep pose/position; brief heart only (purr still tap-to-play)
+    const wrap = document.getElementById("cclHome");
+    const heart = wrap && wrap.querySelector(".ccl-cat-heart");
+    if (heart) {
+      heart.classList.add("show");
+      clearTimeout(catAnim._heartT);
+      catAnim._heartT = setTimeout(function () { heart.classList.remove("show"); }, 1400);
+    }
+  }
+
+  function tickCatAnim(now) {
+    if (isAnimPaused()) {
+      if (catAnim.pausedAt === null) catAnim.pausedAt = now;
+      catAnim.lastTick = null;
+      catAnim.rafId = requestAnimationFrame(tickCatAnim);
+      return;
+    }
+    // ordinary cat: disable skeletal rig canvas forever
+    const rigBox = document.querySelector("#cclHome .ccl-cat-box");
+    if (rigBox) {
+      rigBox.classList.remove("rig-active");
+      const rigCv = rigBox.querySelector(".ccl-cat-rig");
+      if (rigCv) { rigCv.style.display = "none"; }
+    }
+    if (catAnim.pausedAt !== null) {
+      const pauseDelta = now - catAnim.pausedAt;
+      catAnim.stateStart += pauseDelta;
+      catAnim.lastFrameAt += pauseDelta;
+      catAnim.lastWalkFrameAt += pauseDelta;
+      if (catAnim.sleepAltNextAt) catAnim.sleepAltNextAt += pauseDelta;
+      if (catAnim.sleepAltUntil) catAnim.sleepAltUntil += pauseDelta;
+      catAnim.pausedAt = null;
+    }
+    const dt = catAnim.lastTick === null ? 0 : Math.min(0.1, (now - catAnim.lastTick) / 1000);
+    catAnim.lastTick = now;
+
+    const elapsed = now - catAnim.stateStart;
+    const info = stateSpriteAndSeq(catAnim.state);
+    const walking = isWalkingState(catAnim.state);
+
+    if (!walking && catAnim.state !== "sleep" && now - catAnim.lastFrameAt >= info.fms) {
+      catAnim.seqIdx = (catAnim.seqIdx + 1) % info.seq.length;
+      catAnim.lastFrameAt = now;
+    }
+
+    // ordinary fixed sleep-1 only: planted breath 1.000-1.012 over 4.5s
+    // no walk/stretch/roam/pose-swap; blink/tail reported separately
+    catAnim.state = "sleep";
+    catAnim.x = 56;
+    catAnim.y = 92;
+    catAnim.flipX = false;
+    catAnim.bobPx = 0;
+    catAnim.swayDeg = 0;
+    catAnim.sleepShowingAlt = false;
+    const ph = ((now - catAnim.stateStart) % BREATH_MS) / BREATH_MS;
+    catAnim.breathSy = 1 + BREATH_AMP * (0.5 - 0.5 * Math.cos(2 * Math.PI * ph));
+
+    renderHomeCat(false);
+    catAnim.rafId = requestAnimationFrame(tickCatAnim);
+  }
+
+  function ensureCatAnimRunning() {
+    syncPauseClass();
+    if (!catAnim.rafId) {
+      setCatState(catAnim.state || "sleep", true);
+      catAnim.rafId = requestAnimationFrame(tickCatAnim);
+    }
+  }
+
+
+  // =========================================================================
+  // 2D 骨骼橘貓原型（只套用於 orange；其餘五款貓保持原有精靈圖完全不變）
+  // =========================================================================
+  const RIG_ORANGE_DIR = "jingxin/assets/cabin/rig/orange/";
+  const RIG_META = {
+    body_chest:            { file: "body_chest.png",            px: 64, py: 44 },
+    head:                  { file: "head.png",                  px: 40, py: 64 },
+    head_blink:            { file: "head_blink.png",            px: 40, py: 64 },
+    ear_left:              { file: "ear_left.png",              px: 20, py: 32 },
+    ear_right:             { file: "ear_right.png",             px: 20, py: 32 },
+    tail_base:             { file: "tail_base.png",             px: 36, py: 16 },
+    tail_middle:           { file: "tail_middle.png",           px: 32, py: 16 },
+    tail_tip:              { file: "tail_tip.png",              px: 32, py: 16 },
+    leg_front_left:        { file: "leg_front_left.png",        px: 20, py: 12 },
+    leg_front_left_lower:  { file: "leg_front_left_lower.png",  px: 20, py: 8  },
+    leg_front_right:       { file: "leg_front_right.png",       px: 20, py: 12 },
+    leg_front_right_lower: { file: "leg_front_right_lower.png", px: 20, py: 8  },
+    leg_back_left:         { file: "leg_back_left.png",         px: 20, py: 12 },
+    leg_back_left_lower:   { file: "leg_back_left_lower.png",   px: 20, py: 8  },
+    leg_back_right:        { file: "leg_back_right.png",        px: 20, py: 12 },
+    leg_back_right_lower:  { file: "leg_back_right_lower.png",  px: 20, py: 8  },
+  };
+
+  const RIG_POSES = {
+    stand:   { bx: 120, by: 180, bang: 0,   fl_u: -4,  fl_l: 4,   fr_u: 6,   fr_l: 0,   bl_u: 4,   bl_l: 0,   br_u: -4,  br_l: 4,   t1: 36,  t2: 26,  t3: 18,  hang: 0   },
+    sleep:   { bx: 122, by: 215, bang: 2,   fl_u: -80, fl_l: 4,   fr_u: -76, fr_l: 4,   bl_u: -78, bl_l: 126, br_u: -74, br_l: 124, t1: -48, t2: -44, t3: -34, hang: 10  },
+    sit:     { bx: 114, by: 192, bang: -36, fl_u: 36,  fl_l: 0,   fr_u: 38,  fr_l: 0,   bl_u: -60, bl_l: 96,  br_u: -56, br_l: 92,  t1: 16,  t2: 24,  t3: 28,  hang: -4  },
+    stretch: { bx: 124, by: 186, bang: 22,  fl_u: -76, fl_l: -6,  fr_u: -68, fr_l: -6,  bl_u: -18, bl_l: 6,   br_u: -14, br_l: 6,   t1: 60,  t2: 26,  t3: 12,  hang: 14  },
+    affect:  { bx: 116, by: 192, bang: -30, fl_u: 30,  fl_l: 0,   fr_u: 32,  fr_l: 0,   bl_u: -58, bl_l: 94,  br_u: -54, br_l: 90,  t1: 42,  t2: 30,  t3: 22,  hang: -12 },
+  };
+  const POSE_KEYS = ["bx","by","bang","fl_u","fl_l","fr_u","fr_l","bl_u","bl_l","br_u","br_l","t1","t2","t3","hang"];
+
+  const orangeRig = {
+    imgs: {},
+    loaded: false,
+    loading: false,
+    simNow: 0,
+    lastReal: null,
+    state: "sleep",
+    stateStart: 0,
+    stateDur: 240000,
+    x: 56, y: 92,
+    fromX: 56, fromY: 92, toX: 56, toY: 92,
+    flipX: false,
+    distPx: 1,
+    curPose: { ...RIG_POSES.sleep },
+    startPose: { ...RIG_POSES.sleep },
+    targetPose: { ...RIG_POSES.sleep },
+    transStart: 0,
+    transDur: 600,
+    breathSy: 1.0,
+    blinkNextAt: 4200,
+    blinkUntil: 0,
+    isBlinking: false,
+    earNextAt: 5200,
+    earSide: "left",
+    earTwitchStart: -9999,
+    elOff: 0, erOff: 0,
+    headLookStart: 0,
+    headLookDur: 750,
+    headFrom: 0, headTo: 0, headCur: 0,
+    headNextAt: 2200,
+    tail: [
+      { a: -48, v: 0 },
+      { a: -44, v: 0 },
+      { a: -34, v: 0 },
+    ],
+    gaitPhase: 0,
+    bobPx: 0,
+    lastSpeedPxPs: 0,
+    cycles: 0,
+  };
+
+  function loadOrangeRigImages() {
+    if (orangeRig.loading || orangeRig.loaded) return;
+    orangeRig.loading = true;
+    const keys = Object.keys(RIG_META);
+    let done = 0;
+    keys.forEach((k) => {
+      const im = new Image();
+      im.onload = im.onerror = () => {
+        done++;
+        if (done >= keys.length) orangeRig.loaded = true;
+      };
+      im.src = RIG_ORANGE_DIR + RIG_META[k].file;
+      orangeRig.imgs[k] = im;
+    });
+  }
+
+  function rigLerpPose(a, b, t) {
+    const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    const out = {};
+    for (let i = 0; i < POSE_KEYS.length; i++) {
+      const k = POSE_KEYS[i];
+      out[k] = a[k] + (b[k] - a[k]) * e;
+    }
+    return out;
+  }
+
+  function rigTrapWalk(t, durSec) {
+    const ramp = Math.min(0.25, 0.6 / Math.max(0.5, durSec));
+    const norm = 1 - ramp;
+    let pos, deriv;
+    if (t < ramp) {
+      const u = t / ramp;
+      pos = (ramp * (0.5 * u - Math.sin(Math.PI * u) / (2 * Math.PI))) / norm;
+      deriv = (0.5 - 0.5 * Math.cos(Math.PI * u)) / norm;
+    } else if (t > 1 - ramp) {
+      const u = (1 - t) / ramp;
+      pos = 1 - (ramp * (0.5 * u - Math.sin(Math.PI * u) / (2 * Math.PI))) / norm;
+      deriv = (0.5 - 0.5 * Math.cos(Math.PI * u)) / norm;
+    } else {
+      const midArea = (ramp * 0.5) + (t - ramp);
+      pos = midArea / norm;
+      deriv = 1 / norm;
+    }
+    return { pos: Math.max(0, Math.min(1, pos)), deriv };
+  }
+
+  function rigWalkDurationMs(x1, y1, x2, y2) {
+    const dist = distPxBetween(x1, y1, x2, y2);
+    const k = stageSize().w / 390;
+    const cruisePxPs = 15.0 * k;
+    return Math.max(1800, Math.round((dist / cruisePxPs + 0.6) * 1000));
+  }
+
+  function rigPoseForState(st) {
+    if (st === "sleep") return RIG_POSES.sleep;
+    if (st === "wake-sit" || st === "walk-pause" || st === "sit-window" || st === "settle-sit") return RIG_POSES.sit;
+    if (st === "stretch") return RIG_POSES.stretch;
+    if (st === "affection") return RIG_POSES.affect;
+    return RIG_POSES.stand;
+  }
+
+  function setOrangeRigState(nextState, instant) {
+    const now = orangeRig.simNow;
+    orangeRig.state = nextState;
+    orangeRig.stateStart = now;
+    orangeRig.startPose = { ...orangeRig.curPose };
+    orangeRig.targetPose = { ...rigPoseForState(nextState) };
+    orangeRig.transStart = now;
+    orangeRig.transDur = instant ? 0 : (nextState === "stretch" ? 750 : 600);
+    if (instant) {
+      orangeRig.curPose = { ...orangeRig.targetPose };
+      orangeRig.tail[0].a = orangeRig.curPose.t1; orangeRig.tail[0].v = 0;
+      orangeRig.tail[1].a = orangeRig.curPose.t2; orangeRig.tail[1].v = 0;
+      orangeRig.tail[2].a = orangeRig.curPose.t3; orangeRig.tail[2].v = 0;
+    }
+
+    const M60 = CAT_MODE === "rig60";
+    const MSLO = CAT_MODE === "rigslowmo";
+
+    if (nextState === "sleep") {
+      orangeRig.x = M60 ? 71 : 56; orangeRig.y = M60 ? 90.5 : 92; orangeRig.flipX = false;
+      orangeRig.stateDur = M60 ? 18000 : (CAT_MODE === "demo" ? 2000 : randRange(180000, 480000));
+    } else if (nextState === "wake-sit") {
+      orangeRig.x = M60 ? 71 : 56; orangeRig.y = M60 ? 90.5 : 92; orangeRig.flipX = false;
+      orangeRig.stateDur = M60 ? 8000 : (CAT_MODE === "demo" ? 1400 : randRange(20000, 40000));
+      orangeRig.headNextAt = now + 900;
+    } else if (nextState === "stretch") {
+      orangeRig.x = M60 ? 70 : 55; orangeRig.y = M60 ? 91 : 92.5; orangeRig.flipX = false;
+      orangeRig.stateDur = M60 ? 5000 : 3200;
+    } else if (nextState === "walk-1") {
+      orangeRig.fromX = orangeRig.x; orangeRig.fromY = orangeRig.y;
+      if (MSLO) { orangeRig.fromX = 72; orangeRig.fromY = 92; orangeRig.x = 72; orangeRig.y = 92; orangeRig.toX = 36; orangeRig.toY = 92; }
+      else if (M60) { orangeRig.toX = 56; orangeRig.toY = 92; }
+      else { orangeRig.toX = 63; orangeRig.toY = 90; }
+      orangeRig.flipX = orangeRig.toX < orangeRig.fromX;
+      orangeRig.distPx = Math.max(1, distPxBetween(orangeRig.fromX, orangeRig.fromY, orangeRig.toX, orangeRig.toY));
+      orangeRig.stateDur = rigWalkDurationMs(orangeRig.fromX, orangeRig.fromY, orangeRig.toX, orangeRig.toY);
+    } else if (nextState === "walk-pause") {
+      orangeRig.stateDur = M60 ? 5200 : (CAT_MODE === "demo" ? 1400 : randRange(5000, 15000));
+      orangeRig.headNextAt = now + 600;
+    } else if (nextState === "walk-2") {
+      orangeRig.fromX = orangeRig.x; orangeRig.fromY = orangeRig.y;
+      if (M60) { orangeRig.toX = 41; orangeRig.toY = 93; }
+      else { orangeRig.toX = 68; orangeRig.toY = 88; }
+      orangeRig.flipX = orangeRig.toX < orangeRig.fromX;
+      orangeRig.distPx = Math.max(1, distPxBetween(orangeRig.fromX, orangeRig.fromY, orangeRig.toX, orangeRig.toY));
+      orangeRig.stateDur = rigWalkDurationMs(orangeRig.fromX, orangeRig.fromY, orangeRig.toX, orangeRig.toY);
+    } else if (nextState === "sit-window") {
+      orangeRig.flipX = false;
+      orangeRig.stateDur = M60 ? 60000 : (CAT_MODE === "demo" ? 2000 : randRange(120000, 300000));
+      orangeRig.headNextAt = now + 900;
+    } else if (nextState === "walk-back") {
+      orangeRig.fromX = orangeRig.x; orangeRig.fromY = orangeRig.y;
+      orangeRig.toX = 56; orangeRig.toY = 92;
+      orangeRig.flipX = orangeRig.toX < orangeRig.fromX;
+      orangeRig.distPx = Math.max(1, distPxBetween(orangeRig.fromX, orangeRig.fromY, orangeRig.toX, orangeRig.toY));
+      orangeRig.stateDur = rigWalkDurationMs(orangeRig.fromX, orangeRig.fromY, orangeRig.toX, orangeRig.toY);
+    } else if (nextState === "settle-sit") {
+      orangeRig.x = 56; orangeRig.y = 92; orangeRig.flipX = false;
+      orangeRig.stateDur = CAT_MODE === "demo" ? 1000 : randRange(3000, 5000);
+    } else if (nextState === "walk-to-affection") {
+      orangeRig.fromX = orangeRig.x; orangeRig.fromY = orangeRig.y;
+      orangeRig.toX = 42; orangeRig.toY = 94;
+      orangeRig.flipX = orangeRig.toX < orangeRig.fromX;
+      orangeRig.distPx = Math.max(1, distPxBetween(orangeRig.fromX, orangeRig.fromY, orangeRig.toX, orangeRig.toY));
+      orangeRig.stateDur = rigWalkDurationMs(orangeRig.fromX, orangeRig.fromY, orangeRig.toX, orangeRig.toY);
+    } else if (nextState === "affection") {
+      orangeRig.x = 42; orangeRig.y = 94; orangeRig.flipX = false;
+      orangeRig.stateDur = 4500;
+    } else if (nextState === "walk-from-affection") {
+      orangeRig.fromX = orangeRig.x; orangeRig.fromY = orangeRig.y;
+      orangeRig.toX = 56; orangeRig.toY = 92;
+      orangeRig.flipX = orangeRig.toX < orangeRig.fromX;
+      orangeRig.distPx = Math.max(1, distPxBetween(orangeRig.fromX, orangeRig.fromY, orangeRig.toX, orangeRig.toY));
+      orangeRig.stateDur = rigWalkDurationMs(orangeRig.fromX, orangeRig.fromY, orangeRig.toX, orangeRig.toY);
+    }
+  }
+
+  function stepOrangeRig(realNow) {
+    loadOrangeRigImages();
+    const rawDt = orangeRig.lastReal === null ? 0 : Math.min(0.05, (realNow - orangeRig.lastReal) / 1000);
+    orangeRig.lastReal = realNow;
+    const timeScale = CAT_MODE === "rigslowmo" ? 0.25 : 1.0;
+    const dt = rawDt * timeScale;
+    orangeRig.simNow += dt * 1000;
+    const now = orangeRig.simNow;
+
+    const transT = orangeRig.transDur <= 0 ? 1 : Math.min(1, (now - orangeRig.transStart) / orangeRig.transDur);
+    orangeRig.curPose = rigLerpPose(orangeRig.startPose, orangeRig.targetPose, transT);
+
+    const breathPh = (now % 4500) / 4500;
+    orangeRig.breathSy = 1.0 + 0.018 * (0.5 - 0.5 * Math.cos(2 * Math.PI * breathPh));
+
+    if (orangeRig.state === "sleep" || orangeRig.state === "affection") {
+      orangeRig.isBlinking = true;
+    } else {
+      if (now >= orangeRig.blinkNextAt && now >= orangeRig.blinkUntil) {
+        orangeRig.blinkUntil = now + 180;
+        orangeRig.blinkNextAt = now + randRange(3000, 7000);
+      }
+      orangeRig.isBlinking = now < orangeRig.blinkUntil;
+    }
+
+    if (now >= orangeRig.earNextAt) {
+      orangeRig.earTwitchStart = now;
+      orangeRig.earSide = Math.random() < 0.5 ? "left" : "right";
+      orangeRig.earNextAt = now + randRange(4200, 9500);
+    }
+    const earAge = (now - orangeRig.earTwitchStart) / 1000;
+    const twitchVal = (earAge >= 0 && earAge < 0.28)
+      ? Math.sin(earAge / 0.28 * Math.PI * 2) * Math.exp(-earAge * 6) * 14
+      : 0;
+    orangeRig.elOff = orangeRig.earSide === "left" ? twitchVal : 0;
+    orangeRig.erOff = orangeRig.earSide === "right" ? -twitchVal : 0;
+
+    if ((orangeRig.state === "wake-sit" || orangeRig.state === "walk-pause" || orangeRig.state === "sit-window") && now >= orangeRig.headNextAt) {
+      orangeRig.headFrom = orangeRig.headCur;
+      const targets = [-10, -4, 0, 8, 12];
+      orangeRig.headTo = targets[Math.floor(Math.random() * targets.length)];
+      orangeRig.headLookStart = now;
+      orangeRig.headLookDur = randRange(600, 900);
+      orangeRig.headNextAt = now + randRange(2200, 4800);
+    } else if (orangeRig.state === "affection") {
+      orangeRig.headCur = Math.sin(now * 0.0045) * 9;
+    } else if (orangeRig.state === "sleep") {
+      orangeRig.headCur *= 0.94;
+    }
+    if (orangeRig.state === "wake-sit" || orangeRig.state === "walk-pause" || orangeRig.state === "sit-window") {
+      const ht = Math.min(1, (now - orangeRig.headLookStart) / Math.max(1, orangeRig.headLookDur));
+      const he = ht < 0.5 ? 4 * ht * ht * ht : 1 - Math.pow(-2 * ht + 2, 3) / 2;
+      orangeRig.headCur = orangeRig.headFrom + (orangeRig.headTo - orangeRig.headFrom) * he;
+    }
+
+    const elapsed = now - orangeRig.stateStart;
+    const walking = isWalkingState(orangeRig.state);
+    orangeRig.bobPx = 0;
+    orangeRig.lastSpeedPxPs = 0;
+
+    const p = { ...orangeRig.curPose };
+    if (orangeRig.state === "stretch") {
+      const stT = Math.min(1, elapsed / Math.max(1, orangeRig.stateDur));
+      const curve = Math.sin(stT * Math.PI);
+      const mix = rigLerpPose(RIG_POSES.stand, RIG_POSES.stretch, curve);
+      Object.assign(p, mix);
+    }
+
+    if (walking) {
+      const t = Math.min(1, elapsed / Math.max(1, orangeRig.stateDur));
+      const durSec = orangeRig.stateDur / 1000;
+      const tr = rigTrapWalk(t, durSec);
+      orangeRig.x = orangeRig.fromX + (orangeRig.toX - orangeRig.fromX) * tr.pos;
+      orangeRig.y = orangeRig.fromY + (orangeRig.toY - orangeRig.fromY) * tr.pos;
+
+      const vPxPs = orangeRig.distPx * tr.deriv / Math.max(0.1, durSec);
+      orangeRig.lastSpeedPxPs = vPxPs * (390 / stageSize().w);
+
+      const catDispW = stageSize().w * (CAT_BASE_W / 100);
+      const fullStridePx = catDispW * 0.278;
+      orangeRig.gaitPhase += (vPxPs * dt / Math.max(1, fullStridePx)) * Math.PI * 2;
+
+      const ph = orangeRig.gaitPhase;
+      const amp = Math.min(1, vPxPs / (6 * (stageSize().w / 390)));
+
+      function legAngles(phi) {
+        const s = Math.sin(phi);
+        const c = Math.cos(phi);
+        const upper = s * 24 * amp;
+        const swingLift = Math.max(0, c);
+        const lower = swingLift * 26 * amp - Math.max(0, -c) * 4 * amp;
+        return [upper, lower];
+      }
+      const [flU, flL] = legAngles(ph);
+      const [brU, brL] = legAngles(ph);
+      const [frU, frL] = legAngles(ph + Math.PI);
+      const [blU, blL] = legAngles(ph + Math.PI);
+
+      p.fl_u = flU; p.fl_l = flL;
+      p.br_u = brU; p.br_l = brL;
+      p.fr_u = frU; p.fr_l = frL;
+      p.bl_u = blU; p.bl_l = blL;
+
+      const doubleBob = Math.abs(Math.sin(ph)) * amp;
+      orangeRig.bobPx = -doubleBob * 1.0;
+      p.bang += Math.sin(ph * 2) * 2.2 * amp;
+      p.hang += -Math.sin(ph * 2) * 2.0 * amp;
+      p.t1 += Math.sin(ph) * 9 * amp;
+
+      if (t >= 1) {
+        orangeRig.bobPx = 0;
+        if (CAT_MODE === "rigslowmo") {
+          setOrangeRigState("walk-1", true);
+        } else if (orangeRig.state === "walk-1") setOrangeRigState("walk-pause");
+        else if (orangeRig.state === "walk-2") setOrangeRigState("sit-window");
+        else if (orangeRig.state === "walk-back") setOrangeRigState("settle-sit");
+        else if (orangeRig.state === "walk-to-affection") setOrangeRigState("affection");
+        else if (orangeRig.state === "walk-from-affection") setOrangeRigState("settle-sit");
+      }
+    } else if (elapsed >= orangeRig.stateDur) {
+      if (orangeRig.state === "sleep") setOrangeRigState("wake-sit");
+      else if (orangeRig.state === "wake-sit") setOrangeRigState("stretch");
+      else if (orangeRig.state === "stretch") setOrangeRigState("walk-1");
+      else if (orangeRig.state === "walk-pause") setOrangeRigState("walk-2");
+      else if (orangeRig.state === "sit-window") setOrangeRigState("walk-back");
+      else if (orangeRig.state === "settle-sit") {
+        orangeRig.cycles++;
+        if (CAT_MODE === "realtime" && orangeRig.cycles >= 2 && Math.random() < 0.35) {
+          orangeRig.cycles = 0;
+          setOrangeRigState("walk-to-affection");
+        } else {
+          setOrangeRigState("sleep");
+        }
+      } else if (orangeRig.state === "affection") setOrangeRigState("walk-from-affection");
+    }
+
+    const sway = orangeRig.state === "sleep"
+      ? Math.sin(now * 0.0011) * 4.5
+      : Math.sin(now * 0.0021) * 11;
+    const tTargets = [
+      p.t1 + sway * 0.45,
+      p.t2 + sway * 0.75 + (orangeRig.tail[0].v * 0.03),
+      p.t3 + sway * 1.05 + (orangeRig.tail[1].v * 0.04),
+    ];
+    const springs = [
+      { k: 34, c: 7.2 },
+      { k: 26, c: 6.0 },
+      { k: 20, c: 5.0 },
+    ];
+    const stepDt = Math.min(0.033, dt);
+    for (let i = 0; i < 3; i++) {
+      const seg = orangeRig.tail[i];
+      const acc = springs[i].k * (tTargets[i] - seg.a) - springs[i].c * seg.v;
+      seg.v += acc * stepDt;
+      seg.a += seg.v * stepDt;
+    }
+
+    drawOrangeRigCanvas(p);
+  }
+
+  function ensureRigCanvas(box) {
+    let cv = box.querySelector(".ccl-cat-rig");
+    if (!cv) {
+      cv = document.createElement("canvas");
+      cv.className = "ccl-cat-rig";
+      cv.width = 256;
+      cv.height = 256;
+      box.insertBefore(cv, box.firstChild);
+    }
+    return cv;
+  }
+
+  function drawRigPart(ctx, name, wx, wy, angDeg, sx, sy) {
+    const im = orangeRig.imgs[name];
+    const m = RIG_META[name];
+    if (!im || !im.complete || !im.naturalWidth) return;
+    ctx.save();
+    ctx.translate(wx, wy);
+    if (angDeg) ctx.rotate((angDeg * Math.PI) / 180);
+    if (sx !== 1 || sy !== 1) ctx.scale(sx, sy);
+    ctx.drawImage(im, -m.px, -m.py);
+    ctx.restore();
+  }
+
+  function drawOrangeRigCanvas(p) {
+    const wrap = document.getElementById("cclHome");
+    if (!wrap) return;
+    const box = wrap.querySelector(".ccl-cat-box");
+    const sh = wrap.querySelector(".ccl-cat-shadow");
+    if (!box) return;
+
+    box.classList.add("rig-active");
+    const cv = ensureRigCanvas(box);
+    const ctx = cv.getContext("2d");
+    ctx.clearRect(0, 0, 256, 256);
+    ctx.imageSmoothingEnabled = false;
+
+    const bx = p.bx;
+    const bsy = orangeRig.breathSy;
+    const by = p.by - (bsy - 1.0) * 28;
+    const bang = p.bang;
+
+    function bodyPt(dx, dy) {
+      const r = (bang * Math.PI) / 180;
+      const rx = dx * Math.cos(r) - dy * Math.sin(r);
+      const ry = dx * Math.sin(r) + dy * Math.cos(r);
+      return [bx + rx, p.by + ry];
+    }
+
+    [
+      ["leg_back_right", -22, 12, p.br_u, p.br_l],
+      ["leg_front_right", 30, 12, p.fr_u, p.fr_l],
+    ].forEach(([lname, dx, dy, ua, la]) => {
+      const [jx, jy] = bodyPt(dx, dy);
+      const a1 = bang + ua;
+      drawRigPart(ctx, lname, jx, jy, a1, 1, 1);
+      const kr = (a1 * Math.PI) / 180;
+      const kx = jx - Math.sin(kr) * 22;
+      const ky = jy + Math.cos(kr) * 22;
+      drawRigPart(ctx, lname + "_lower", kx, ky, a1 + la, 1, 1);
+    });
+
+    const [tx, ty] = bodyPt(-40, -10);
+    const ta1 = bang + orangeRig.tail[0].a;
+    drawRigPart(ctx, "tail_base", tx, ty, ta1, 1, 1);
+    const t2x = tx - Math.cos((ta1 * Math.PI) / 180) * 26;
+    const t2y = ty - Math.sin((ta1 * Math.PI) / 180) * 26;
+    const ta2 = ta1 + orangeRig.tail[1].a;
+    drawRigPart(ctx, "tail_middle", t2x, t2y, ta2, 1, 1);
+    const t3x = t2x - Math.cos((ta2 * Math.PI) / 180) * 22;
+    const t3y = t2y - Math.sin((ta2 * Math.PI) / 180) * 22;
+    drawRigPart(ctx, "tail_tip", t3x, t3y, ta2 + orangeRig.tail[2].a, 1, 1);
+
+    drawRigPart(ctx, "body_chest", bx, by, bang, 1, bsy);
+
+    [
+      ["leg_back_left", -34, 12, p.bl_u, p.bl_l],
+      ["leg_front_left", 18, 12, p.fl_u, p.fl_l],
+    ].forEach(([lname, dx, dy, ua, la]) => {
+      const [jx, jy] = bodyPt(dx, dy);
+      const a1 = bang + ua;
+      drawRigPart(ctx, lname, jx, jy, a1, 1, 1);
+      const kr = (a1 * Math.PI) / 180;
+      const kx = jx - Math.sin(kr) * 22;
+      const ky = jy + Math.cos(kr) * 22;
+      drawRigPart(ctx, lname + "_lower", kx, ky, a1 + la, 1, 1);
+    });
+
+    const [hx, hy0] = bodyPt(36, -12);
+    const hy = hy0 - orangeRig.bobPx * 1.1;
+    const hang = p.hang + orangeRig.headCur;
+    const hr = (hang * Math.PI) / 180;
+    function headPt(dx, dy) {
+      return [hx + dx * Math.cos(hr) - dy * Math.sin(hr), hy + dx * Math.sin(hr) + dy * Math.cos(hr)];
+    }
+    const [erx, ery] = headPt(26, -42);
+    drawRigPart(ctx, "ear_right", erx, ery, hang + 8 + orangeRig.erOff, 1, 1);
+    drawRigPart(ctx, orangeRig.isBlinking ? "head_blink" : "head", hx, hy, hang, 1, 1);
+    const [elx, ely] = headPt(-6, -42);
+    drawRigPart(ctx, "ear_left", elx, ely, hang - 8 + orangeRig.elOff, 1, 1);
+
+    const wPct = CAT_BASE_W;
+    box.style.left = orangeRig.x.toFixed(3) + "%";
+    box.style.top = orangeRig.y.toFixed(3) + "%";
+    box.style.width = wPct + "%";
+    let tf = "translate(-50%, " + CAT_ANCHOR_TY + "%)";
+    if (orangeRig.flipX) tf += " scaleX(-1)";
+    if (orangeRig.bobPx) tf += " translateY(" + orangeRig.bobPx.toFixed(3) + "px)";
+    box.style.transform = tf;
+
+    const zzz = box.querySelector(".ccl-cat-zzz");
+    if (zzz) zzz.classList.toggle("show", orangeRig.state === "sleep");
+    const heart = box.querySelector(".ccl-cat-heart");
+    if (heart) heart.classList.toggle("show", orangeRig.state === "affection");
+
+    if (sh) {
+      sh.style.left = orangeRig.x.toFixed(3) + "%";
+      sh.style.top = (orangeRig.y - 0.6).toFixed(3) + "%";
+      sh.style.width = (wPct * 0.76).toFixed(2) + "%";
+      sh.style.height = "3.4%";
+    }
+    const hot = $("#catHotspot");
+    if (hot) {
+      hot.style.left = Math.max(0, orangeRig.x - wPct * 0.55).toFixed(2) + "%";
+      hot.style.top = Math.max(0, orangeRig.y - 22).toFixed(2) + "%";
+      hot.style.width = (wPct * 1.1).toFixed(2) + "%";
+      hot.style.height = "24%";
+    }
+  }
+
   function applyCabinCustom() {
-    // 自訂人物／貓疊層有爛面：永遠唔疊，保留原圖人物同貓
     const chars = $("#cabinChars");
     if (chars) {
       chars.hidden = true;
       chars.setAttribute("aria-hidden", "true");
     }
-    const note = $("#customOverlayNote");
-    if (note) {
-      note.textContent = "人物疊層暫時停用：現有自訂圖有爛面，小屋保留原圖人物同貓，唔再疊爛圖。自訂選項只記偏好，唔會改畫面。";
+    const g = normGender(state.settings.gender);
+    const shirt = normShirt(state.settings.shirt);
+    const cat = normCat(state.settings.cat);
+    const charSrc = V4_BASE + "character/" + g + "-" + shirt + ".png";
+
+    ["cclHome", "cclPreview"].forEach((id) => {
+      const wrap = document.getElementById(id);
+      if (!wrap) return;
+      wrap.hidden = false;
+      const pImg = wrap.querySelector(".ccl-person");
+      if (pImg) {
+        if (pImg.getAttribute("src") !== charSrc) pImg.setAttribute("src", charSrc);
+        pImg.style.left = "32%";
+        pImg.style.top = "96%";
+        pImg.style.width = "30%";
+        pImg.style.transform = "translate(-50%, -100%)";
+      }
+    });
+
+    // 自訂預覽頁嘅貓：安靜瞓覺姿勢（原圖，零濾鏡）
+    renderPreviewCat(cat);
+
+    // 主頁小屋嘅貓：自然安靜實時五態動畫
+    preloadCatBreed(cat);
+    const breedChanged = catAnim.breed !== cat;
+    catAnim.breed = cat;
+    // all six breeds: fixed v4 sleep-1, skeletal canvas disabled
+    const rigBox = document.querySelector("#cclHome .ccl-cat-box");
+    if (rigBox) {
+      rigBox.classList.remove("rig-active");
+      const rigCv = rigBox.querySelector(".ccl-cat-rig");
+      if (rigCv) { rigCv.style.display = "none"; }
     }
+    if (breedChanged || !catAnim.rafId) {
+      catAnim.shownSrc = "";
+      catAnim.state = "sleep";
+      catAnim.x = 56;
+      catAnim.y = 92;
+      catAnim.flipX = false;
+      renderHomeCat(true);
+    }
+    ensureCatAnimRunning();
   }
 
   function renderCustom() {
+    const g = normGender(state.settings.gender);
+    const hairNow = state.settings.hair || HAIR_DEFAULT[g] || "long";
+    const shirtNow = normShirt(state.settings.shirt);
+    const catNow = normCat(state.settings.cat);
+    state.settings.gender = g;
+    state.settings.shirt = shirtNow;
+    state.settings.cat = catNow;
+
     const thumb = {
-      gender: (id) => "jingxin/assets/cabin/custom/gender-" + id + ".png",
-      cat: (id) => "jingxin/assets/cabin/custom/cat-" + id + ".png",
-      shirt: (id) => "jingxin/assets/cabin/custom/shirt-" + id + ".png",
+      gender: (id) => V4_BASE + "character/" + id + "-" + shirtNow + ".png",
+      hair: (id) => id === HAIR_DEFAULT[g]
+        ? (V4_BASE + "character/" + g + "-" + shirtNow + ".png")
+        : (V4_HAIR_CARDS + g + "-" + id + "-" + shirtNow + ".png"),
+      cat: (id) => V4_BASE + "cat/" + id + "/sleep-1.png",
+      shirt: (id) => V4_BASE + "character/" + g + "-" + id + ".png",
     };
     const bind = (elId, key, options) => {
       const row = $("#" + elId);
@@ -426,18 +1436,25 @@
       options.forEach((o) => {
         const b = document.createElement("button");
         b.type = "button";
-        b.className = "chip chip-visual" + (state.settings[key] === o.id ? " on" : "");
+        b.className = "look-card" + (state.settings[key] === o.id ? " on" : "");
+        b.setAttribute("aria-pressed", state.settings[key] === o.id ? "true" : "false");
+        const art = document.createElement("span");
+        art.className = "look-art";
         const img = document.createElement("img");
         img.src = thumb[key](o.id);
         img.alt = o.label;
-        img.width = 56;
-        img.height = 56;
+        img.loading = "lazy";
+        art.appendChild(img);
         const lab = document.createElement("span");
+        lab.className = "look-name";
         lab.textContent = o.label;
-        b.appendChild(img);
+        b.appendChild(art);
         b.appendChild(lab);
         b.addEventListener("click", () => {
           state.settings[key] = o.id;
+          if (key === "gender") {
+            state.settings.hair = HAIR_DEFAULT[o.id] || "short";
+          }
           save();
           renderCustom();
           applyCabinCustom();
@@ -446,7 +1463,11 @@
         row.appendChild(b);
       });
     };
+    if (!state.settings.hair) {
+      state.settings.hair = HAIR_DEFAULT[g] || "long";
+    }
     bind("customGender", "gender", CUSTOM.gender);
+    bind("customHair", "hair", CUSTOM.hair);
     bind("customCat", "cat", CUSTOM.cat);
     bind("customShirt", "shirt", CUSTOM.shirt);
     applyCabinCustom();
@@ -730,7 +1751,7 @@
     if (noise.elapsed >= noise.duration) {
       noise.playing = false;
       stopNoiseNodes();
-      setRainFx(false);
+      if (lastWeatherSnap) applyWeather(lastWeatherSnap); else setRainFx(false);
       noise.elapsed = 0;
       clearInterval(noise.timer);
       noise.timer = null;
@@ -742,7 +1763,7 @@
     if (noise.playing) {
       noise.playing = false;
       stopNoiseNodes();
-      setRainFx(false);
+      if (lastWeatherSnap) applyWeather(lastWeatherSnap); else setRainFx(false);
       clearInterval(noise.timer);
       noise.timer = null;
     } else {
@@ -799,9 +1820,20 @@
   }
 
 
+  let lastWeatherSnap = null;
   function applyWeather(w) {
+    lastWeatherSnap = w;
     $("#wxBtn") && $("#wxBtn").classList.remove("need");
-    setWxDisplay(w.place, w.temp, w.desc);
+    // weather label and window rain must agree
+    const raining = w && (w.desc === "有雨" || w.desc === "雷暴");
+    const noiseRain = !!(noise.playing && ((NOISES.find((x) => x.id === noise.id) || {}).kind === "rain"));
+    if (raining) {
+      setRainFx(true);
+      setWxDisplay(w.place, w.temp, w.desc);
+    } else {
+      if (!noiseRain) setRainFx(false);
+      setWxDisplay(w.place, w.temp, w.desc);
+    }
     if ($("#wxIcon")) $("#wxIcon").textContent = w.icon || "⛅";
   }
   async function loadDefaultWeather() {
@@ -828,12 +1860,13 @@
 
   function showPage(name) {
     let page = name;
-    if (name === "mood" || name === "noise") page = "home";
+    // noise stays embedded on home; mood opens dedicated page with #noteInput / #btnSave
+    if (name === "noise") page = "home";
     $$(".page").forEach((p) => p.classList.add("hidden"));
     const pg = $("#page-" + page);
     if (pg) pg.classList.remove("hidden");
     $$(".nav button").forEach((b) => {
-      if (name === "mood" || name === "noise") b.classList.toggle("on", b.dataset.page === name);
+      if (name === "noise") b.classList.toggle("on", b.dataset.page === name);
       else b.classList.toggle("on", b.dataset.page === name);
     });
     if (page === "home") {
@@ -845,8 +1878,11 @@
       renderNoiseGrid();
       updateNoiseUI();
       renderTodos();
-      if (name === "mood") $("#homeMoodBlock") && $("#homeMoodBlock").scrollIntoView({ behavior: "smooth", block: "start" });
       if (name === "noise") $("#homeNoiseBlock") && $("#homeNoiseBlock").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    if (page === "mood") {
+      renderMoodButtons($("#moodRow"), selectedMood, pickMood);
+      if ($("#moodTopDate")) $("#moodTopDate").textContent = formatTopDate(new Date());
     }
     if (name === "record") renderHistoryBits();
     if (name === "me") { renderCustom(); renderUnlocks(); renderCabinChrome(); }
@@ -928,9 +1964,11 @@
     if (muteBtn) {
       muteBtn.addEventListener("click", (ev) => {
         ev.stopPropagation();
-        purrMuted = !purrMuted;
-        if (purrMuted) stopPurrSound();
-        else if (purrOn) purrLoop();
+        const nextOn = !(purrOn && !purrMuted);
+        purrOn = nextOn;
+        purrMuted = !nextOn;
+        if (nextOn) purrLoop();
+        else stopPurrSound();
         updatePurrMuteBtn();
       });
     }
@@ -952,6 +1990,7 @@
     renderUnlocks();
     renderNoiseGrid();
     updateNoiseUI();
+    updatePurrMuteBtn();
     loadDefaultWeather();
   }
 
@@ -987,5 +2026,12 @@
     },
     playPurr,
     setRainFx,
+    setCatState,
+    triggerCatAffection,
+    catDebug() {
+      return { rig: false, mode: CAT_MODE, state: catAnim.state, x: catAnim.x, y: catAnim.y, breathSy: catAnim.breathSy,
+        bobPx: catAnim.bobPx, swayDeg: catAnim.swayDeg, stridePhase: catAnim.stridePhase, src: catAnim.shownSrc,
+        breed: catAnim.breed };
+    },
   };
 })();

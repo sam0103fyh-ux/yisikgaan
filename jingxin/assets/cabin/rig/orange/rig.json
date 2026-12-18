@@ -1,0 +1,114 @@
+{
+  "body_chest": {
+    "file": "body_chest.png",
+    "w": 128,
+    "h": 88,
+    "px": 64,
+    "py": 44
+  },
+  "head": {
+    "file": "head.png",
+    "w": 104,
+    "h": 92,
+    "px": 40,
+    "py": 64
+  },
+  "head_blink": {
+    "file": "head_blink.png",
+    "w": 104,
+    "h": 92,
+    "px": 40,
+    "py": 64
+  },
+  "ear_left": {
+    "file": "ear_left.png",
+    "w": 40,
+    "h": 44,
+    "px": 20,
+    "py": 32
+  },
+  "ear_right": {
+    "file": "ear_right.png",
+    "w": 40,
+    "h": 44,
+    "px": 20,
+    "py": 32
+  },
+  "tail_base": {
+    "file": "tail_base.png",
+    "w": 44,
+    "h": 32,
+    "px": 36,
+    "py": 16
+  },
+  "tail_middle": {
+    "file": "tail_middle.png",
+    "w": 40,
+    "h": 32,
+    "px": 32,
+    "py": 16
+  },
+  "tail_tip": {
+    "file": "tail_tip.png",
+    "w": 40,
+    "h": 32,
+    "px": 32,
+    "py": 16
+  },
+  "leg_front_left": {
+    "file": "leg_front_left.png",
+    "w": 40,
+    "h": 44,
+    "px": 20,
+    "py": 12
+  },
+  "leg_front_left_lower": {
+    "file": "leg_front_left_lower.png",
+    "w": 44,
+    "h": 44,
+    "px": 20,
+    "py": 8
+  },
+  "leg_front_right": {
+    "file": "leg_front_right.png",
+    "w": 40,
+    "h": 44,
+    "px": 20,
+    "py": 12
+  },
+  "leg_front_right_lower": {
+    "file": "leg_front_right_lower.png",
+    "w": 44,
+    "h": 44,
+    "px": 20,
+    "py": 8
+  },
+  "leg_back_left": {
+    "file": "leg_back_left.png",
+    "w": 40,
+    "h": 44,
+    "px": 20,
+    "py": 12
+  },
+  "leg_back_left_lower": {
+    "file": "leg_back_left_lower.png",
+    "w": 44,
+    "h": 44,
+    "px": 20,
+    "py": 8
+  },
+  "leg_back_right": {
+    "file": "leg_back_right.png",
+    "w": 40,
+    "h": 44,
+    "px": 20,
+    "py": 12
+  },
+  "leg_back_right_lower": {
+    "file": "leg_back_right_lower.png",
+    "w": 44,
+    "h": 44,
+    "px": 20,
+    "py": 8
+  }
+}

@@ -762,6 +762,7 @@ for(var k in (window.__SC||{}))window.__scReady(k);})();
 </script>
 
 <link rel="stylesheet" href="jingxin/styles.css">
+<link rel="stylesheet" href="jingxin/styles-v21-custom.css">
 <style id="jingxin-home-css">
 .card-jingxin{border-color:#c9a66b66}
 .card-jingxin .nm{color:#f3e2b8}
@@ -784,7 +785,9 @@ body.jingxin-open #langsw{display:none}
         <div class="cabin-stage" id="cabinStage" data-period="midday">
           <!-- 返回掣喺小屋外，唔遮原圖 12:48 -->
           <!-- 固定背景：cabin-raw 純裁 y=155:668 → cabin-scene.png，像素唔改 -->
-          <img class="cabin-scene" id="cabinScene" src="jingxin/assets/cabin/cabin-full.png" alt="靜心小屋裏面，有人同橙貓一齊坐" draggable="false">
+          <img class="cabin-scene" id="cabinScene" src="jingxin/assets/cabin/v4/cabin-base-no-character-no-cat.jpg" alt="靜心小屋裏面，有人同貓貓一齊坐" draggable="false">
+          <!-- v22 自訂疊層：補丁蓋走原人物同貓（cabin-full 原檔唔改）＋新人物／貓 -->
+          <div class="cabin-custom-layers" id="cclHome" aria-hidden="true"><span class="ccl-shadow ccl-char-shadow"></span><img class="ccl-person" alt="" draggable="false"><span class="ccl-shadow ccl-cat-shadow"></span><div class="ccl-cat-box"><img class="ccl-cat-img ccl-cat-a" alt="" draggable="false"><img class="ccl-cat-img ccl-cat-b" alt="" draggable="false"><span class="ccl-cat-zzz" aria-hidden="true">Zzz</span><span class="ccl-cat-heart" aria-hidden="true">♡</span></div></div>
           <!-- 時段透明色疊層（唔換底圖） -->
           <div class="cabin-period-veil" id="cabinPeriodVeil" aria-hidden="true"></div>
           <!-- 輕微環境特效：雨／霧／風／湖閃／螢火蟲 -->
@@ -795,16 +798,14 @@ body.jingxin-open #langsw{display:none}
             <div class="fx-lake"></div>
             <div class="fx-fireflies"><i></i><i></i><i></i><i></i><i></i><i></i></div>
           </div>
-          <img class="cabin-plaque-logo-v18" id="plaqueLogoV18" src="brand/breeze-beyond-logo.png" alt="" aria-hidden="true" draggable="false">
+          <img class="cabin-plaque-logo-v18" id="plaqueLogoV18" src="jingxin/assets/cabin/v4/logo-dark-brown-transparent.png" alt="清風寮 Breeze &amp; Beyond" aria-hidden="true" draggable="false">
           <!-- 原圖人物／貓保留；自訂爛面唔疊 -->
           <div class="cabin-chars" id="cabinChars" hidden aria-hidden="true">
             <img class="cabin-person" id="cabinPerson" alt="">
             <img class="cabin-cat" id="cabinCat" alt="">
           </div>
           <!-- 貓尾巴疊層＋呼吸；撳先呼嚕 -->
-          <button type="button" class="cabin-cat-hot" id="catHotspot" aria-label="錫吓隻貓">
-            <span class="cat-tail" aria-hidden="true"></span>
-          </button>
+          <button type="button" class="cabin-cat-hot" id="catHotspot" aria-label="錫吓隻貓"></button>
           <!-- 用原圖貓身像素做呼吸疊層，唔改 cabin-scene，唔遮人物塊面 -->
           <!-- 唔彈心心遮面；呼嚕只播聲 -->
           <!-- 原圖時間／日期／天氣／標題全留；唔再疊 HTML 天氣或色塊 -->
@@ -822,6 +823,11 @@ body.jingxin-open #langsw{display:none}
               <p class="soft-hint" id="questHint">隨時可以記低心情同一句</p>
             </div>
             <div class="moods moods-grid moods-home" id="moodRowHome"></div>
+            <div class="home-mood-entry" id="homeMoodEntry">
+              <input id="noteInputHome" type="text" maxlength="120" placeholder="今日一句…" aria-label="今日一句" autocomplete="off" enterkeyhint="done">
+              <button type="button" class="home-mood-save" id="btnSaveHome">儲存</button>
+            </div>
+            <p class="home-mood-confirm" id="homeMoodConfirm" role="status" aria-live="polite"></p>
 </section>
           <section class="home-block home-noise" id="homeNoiseBlock">
             <div class="home-noise-head">
@@ -830,7 +836,7 @@ body.jingxin-open #langsw{display:none}
                 <p class="soft-hint">放鬆下，唔使做咩</p>
               </div>
               <button type="button" class="noise-timer" id="noiseTimerChip" aria-label="時長">15 分鐘 ▾</button>
-              <button type="button" class="noise-purr-mute" id="purrMute" aria-pressed="true" aria-label="呼嚕聲靜音掣">🐱 呼嚕聲：開</button>
+              <button type="button" class="noise-purr-mute on" id="purrMute" aria-pressed="false" aria-label="呼嚕聲已關，撳一下開返">🐱 呼嚕聲：關</button>
             </div>
             <div class="noise-grid noise-home" id="noiseGrid"></div>
             <div class="noise-progress">
@@ -949,23 +955,35 @@ body.jingxin-open #langsw{display:none}
             <p class="soft">自訂同靜坐累積，只你自己睇到</p>
           </div>
         </div>
-        <div class="card">
-          <h2>自訂外觀</h2>
-          <p class="soft-hint" id="customOverlayNote">人物疊層暫時停用：現有自訂圖有爛面，小屋保留原圖人物同貓，唔再疊爛圖。</p>
-          <div class="custom-group">
-            <div class="custom-label">性別</div>
-            <div class="chip-row" id="customGender"></div>
+        <div class="card card-custom-look" id="cardCustomLook">
+          <div class="custom-preview-wrap" aria-hidden="true">
+            <img class="custom-preview-cabin" id="customPreviewCabin" src="jingxin/assets/cabin/v4/cabin-base-no-character-no-cat.jpg" alt="" draggable="false">
+            <div class="cabin-custom-layers" id="cclPreview" aria-hidden="true"><span class="ccl-shadow ccl-char-shadow"></span><img class="ccl-person" alt="" draggable="false"><span class="ccl-shadow ccl-cat-shadow"></span><img class="ccl-cat" alt="" draggable="false"></div>
+            <img class="custom-preview-logo" id="customPreviewLogo" src="jingxin/assets/cabin/v4/logo-dark-brown-transparent.png" alt="清風寮 Breeze &amp; Beyond" aria-hidden="true" draggable="false">
           </div>
-          <div class="custom-group">
-            <div class="custom-label">貓色</div>
-            <div class="chip-row" id="customCat"></div>
+          <div class="custom-look-head">
+            <h2>自訂外觀 <span class="custom-look-deco" aria-hidden="true">♡</span></h2>
+            <p class="soft-hint" id="customLookSub">揀你鍾意嘅人物同貓貓</p>
           </div>
-          <div class="custom-group">
-            <div class="custom-label">衫色</div>
-            <div class="chip-row" id="customShirt"></div>
+          <div class="custom-group" data-section="person">
+            <div class="custom-label"><span class="custom-label-ico" aria-hidden="true">👤</span>人物</div>
+            <div class="custom-card-grid cols-3" id="customGender"></div>
           </div>
-<label class="setting-row"><span>小屋時段跟本地時間轉</span>
-            <input type="checkbox" id="optAutoPeriod" checked>
+          <div class="custom-group" data-section="hair">
+            <div class="custom-label"><span class="custom-label-ico" aria-hidden="true">💇</span>髮型</div>
+            <div class="custom-card-grid cols-4" id="customHair"></div>
+          </div>
+          <div class="custom-group" data-section="cat">
+            <div class="custom-label"><span class="custom-label-ico" aria-hidden="true">🐱</span>貓貓</div>
+            <div class="custom-card-grid cols-3" id="customCat"></div>
+          </div>
+          <div class="custom-group" data-section="shirt">
+            <div class="custom-label"><span class="custom-label-ico" aria-hidden="true">👕</span>衫色</div>
+            <div class="custom-card-grid cols-4" id="customShirt"></div>
+          </div>
+          <label class="setting-row custom-switch-row"><span>小屋時段跟本地時間轉</span>
+            <input type="checkbox" id="optAutoPeriod" class="custom-switch-input" checked>
+            <span class="custom-switch" aria-hidden="true"><span class="custom-switch-knob"></span></span>
           </label>
         </div>
         <div class="card">
