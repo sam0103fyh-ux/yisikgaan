@@ -925,3 +925,20 @@ body.jingxin-open #langsw{
 #jingxinHost #page-home:has(#cabinStage.cabin-video-gb93.wx-vid-thunder) #homeMoodBlock::after{
   background-image:url("assets/cabin/v4/weather-videos/rain-extend-sides-gb93r3.png") !important;
 }
+
+
+/* ===== 底部導覽截斷修正：小屋容器跟可見視窗高度，標籤下面至少留 8px 加底部安全區 ===== */
+#jingxinHost{
+  top: var(--jx-vv-top, 0px) !important;
+  bottom: auto !important;
+  height: var(--jx-vvh, 100dvh) !important;
+  max-height: var(--jx-vvh, 100dvh) !important;
+}
+#jingxinHost .nav.nav-five{
+  bottom: 0 !important;
+  height: auto !important;
+  min-height: calc(76px + env(safe-area-inset-bottom, 0px)) !important;
+  padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+  box-sizing: border-box !important;
+  overflow: visible !important;
+}

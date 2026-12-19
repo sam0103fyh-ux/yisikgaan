@@ -1071,4 +1071,24 @@ body.jingxin-open #langsw{display:none}
 })();
 </script>
 
+
+<script id="jx-nav-vv">
+(function(){
+  var host=document.getElementById('jingxinHost');
+  if(!host) return;
+  function sync(){
+    var vv=window.visualViewport;
+    var h=vv ? vv.height : window.innerHeight;
+    var top=vv ? vv.offsetTop : 0;
+    host.style.setProperty('--jx-vvh', Math.round(h)+'px');
+    host.style.setProperty('--jx-vv-top', Math.round(top)+'px');
+  }
+  sync();
+  window.addEventListener('resize', sync);
+  if(window.visualViewport){
+    window.visualViewport.addEventListener('resize', sync);
+    window.visualViewport.addEventListener('scroll', sync);
+  }
+})();
+</script>
 </body></html>
