@@ -530,4 +530,171 @@
       rgba(210, 230, 255, .38) 19.5px 20.1px,
       transparent 20.1px 38px) !important;
 }
-#jingxinHost .cabin-stage.fx-rain-on .fx-rain{ opacity: .50 !important; }
+#jingxinHost .cabin-stage.fx-rain-on .fx-rain{ opacity: .35 !important; }
+
+
+/* === gb86 pass 2026-12-19 local fixes === */
+#jingxinHost #page-me .greet h1{
+  color:#4A3426 !important;
+  font-weight:800 !important;
+  text-shadow:none !important;
+}
+#jingxinHost #page-me .greet .soft{
+  color:#6E5846 !important;
+  opacity:1 !important;
+}
+#jingxinHost #page-me .custom-look-head h2{
+  color:#4A3426 !important;
+}
+#jingxinHost #page-me #customLookSub{
+  color:#6E5846 !important;
+  opacity:1 !important;
+}
+/* preview: fit phone width with >=16px side clearance, height <=~38vh */
+#jingxinHost #page-me .card-custom-look .custom-preview-wrap{
+  width:100% !important;
+  max-width:100% !important;
+  margin-left:0 !important;
+  margin-right:0 !important;
+  box-sizing:border-box !important;
+  height:auto !important;
+  max-height:38vh !important;
+  aspect-ratio:1712 / 1328 !important;
+  overflow:hidden !important;
+}
+#jingxinHost #page-me{
+  overflow-x:hidden !important;
+}
+#jingxinHost #page-me .card-custom-look{
+  overflow-x:hidden !important;
+  margin-left:16px !important;
+  margin-right:16px !important;
+  width:auto !important;
+  max-width:calc(100% - 32px) !important;
+}
+#jingxinHost #page-me .card-custom-look img.custom-preview-cabin{
+  width:100% !important;
+  height:100% !important;
+  object-fit:contain !important;
+  object-position:center bottom !important;
+}
+#jingxinHost #page-me .card-custom-look .cabin-custom-layers{
+  inset:0 !important;
+}
+/* thinner softer rain */
+#jingxinHost .fx-rain{
+  background:
+    repeating-linear-gradient(100deg,
+      transparent 0 22px,
+      rgba(210,225,245,.11) 22px 22.6px,
+      transparent 22.6px 44px),
+    repeating-linear-gradient(112deg,
+      transparent 0 30px,
+      rgba(200,220,240,.07) 30px 30.5px,
+      transparent 30.5px 60px) !important;
+  background-size: 140% 140%, 160% 160% !important;
+}
+#jingxinHost .cabin-stage.fx-rain-on .fx-rain{ opacity: .35 !important; }
+/* home bottom clearance for 好好錫自己 */
+#jingxinHost #jingxinApp .page#page-home{
+  padding-bottom: calc(var(--nav-h, 76px) + var(--safe-b, 0px) + 32px) !important;
+}
+#jingxinHost #homeTodoBlock,
+#jingxinHost .home-todo{
+  margin-bottom: 8px !important;
+}
+/* when cabin open, keep homepage language pills from covering cabin UI text */
+body.inscene #langsw{
+  opacity: 0.35;
+  pointer-events: none !important;
+}
+body.inscene #langsw button{
+  pointer-events: none !important;
+}
+body.inscene #jingxinHost:hover ~ #langsw,
+body.inscene #langsw:focus-within{
+  opacity: 1;
+  pointer-events: auto !important;
+}
+/* safer: hide language switch while jingxin overlay is active */
+body.inscene.jingxin-open #langsw,
+body.jingxin-open #langsw{
+  display: none !important;
+}
+
+
+/* GB88：標籤有雨／雷暴時窗外陰雨（同底圖一樣嘅尺寸同裁法，只顯示窗玻璃部分） */
+#jingxinHost .cabin-rain-window-gb88{
+  position:absolute; left:0; top:0;
+  width:100%!important; height:100%!important;
+  object-fit:contain!important; object-position:center top!important;
+  z-index:2; pointer-events:none;
+  opacity:0; transition:opacity .6s;
+}
+#jingxinHost .cabin-stage.wx-rain-scene-gb88 .cabin-rain-window-gb88{ opacity:1; }
+
+/* GB89：主頁預設女生＋長髮＋米色衫專用，冇腳有靠背日式座椅（喺人物後面） */
+#jingxinHost #cclHome .ccl-zaisu-gb89{
+  position:absolute!important;
+  left:23.0%; top:65.80%; width:28.67%!important; height:auto!important;
+  z-index:1; pointer-events:none; display:block!important;
+  filter:drop-shadow(2px 3px 2.5px rgba(60,30,10,.38))!important;
+}
+#jingxinHost #cclHome .ccl-zaisu-gb89[hidden]{ display:none!important; }
+
+
+/* GB89 depth：附圖空間底圖——前景杯／地毯優先，隱藏重疊標誌同陰雨窗疊層 */
+#jingxinHost .cabin-stage.cabin-depth-gb89 .cabin-scene{
+  object-fit:cover!important;
+  object-position:center bottom!important;
+}
+#jingxinHost .cabin-stage.cabin-depth-gb89 .cabin-rain-window-gb88{
+  opacity:0!important;
+}
+/* GB89 fix：深度模式木牌放返原本真正標誌疊層，闊度維持 17.34%，置中喺附圖木牌 */
+#jingxinHost .cabin-stage.cabin-depth-gb89 .cabin-plaque-logo-v18{
+  opacity:1!important;
+  left:14.26%!important;
+  top:39.96%!important;
+}
+/* GB89 fix：深度底圖本身已係陰雨窗景；黃昏時段橙色疊層同霧會令窗外偏粉偏淡，深度模式唔套 */
+#jingxinHost .cabin-stage.cabin-depth-gb89 .cabin-period-veil,
+#jingxinHost .cabin-stage.cabin-depth-gb89 .cabin-fx{
+  opacity:0!important;
+}
+#jingxinHost .cabin-stage.cabin-depth-gb89 #cclHome .ccl-person,
+#jingxinHost .cabin-stage.cabin-depth-gb89 #cclHome .ccl-zaisu-gb89,
+#jingxinHost .cabin-stage.cabin-depth-gb89 #cclHome .ccl-cat-box,
+#jingxinHost .cabin-stage.cabin-depth-gb89 #cclHome .ccl-cat-shadow,
+#jingxinHost .cabin-stage.cabin-depth-gb89 #cclHome .ccl-char-shadow{
+  opacity:0!important;
+  visibility:hidden!important;
+}
+
+/* GB89 fix：深度模式減少心情欄向上疊住小屋底部（原本 -8px），只喺深度模式生效 */
+#jingxinHost #page-home:has(#cabinStage.cabin-depth-gb89) #homeMoodBlock{
+  margin-top:0!important;
+}
+
+/* GB89 extend-full：深度模式小屋底部向上鏡像延續，向下伸到「今日嘅心情係…？」成句底部（390×844 時 y=304–335）；疊喺心情卡外圈陰影上面、卡身以外，只喺卡兩邊露出，唔遮字 */
+#jingxinHost #page-home:has(#cabinStage.cabin-depth-gb89) #homeMoodBlock::after{
+  content:"";
+  position:absolute;
+  left:-12px;
+  top:-2.078125px;
+  width:390px;
+  height:32px;
+  background:url("assets/cabin/v4/cabin-depth-gb89-extend-curtain-full-gb89.png") left top / 390px 32px no-repeat;
+  z-index:8;
+  pointer-events:none;
+}
+
+/* GB89 curtain-restore：底圖左右補返參考圖被裁走嘅邊（1771×1328），標誌疊層跟新構圖平移同按比例縮，視覺大細不變 */
+#jingxinHost .cabin-stage.cabin-depth-gb89 .cabin-plaque-logo-v18{
+  left:15.48%!important;
+  width:16.76%!important;
+}
+/* GB89 curtain-restore：天氣標籤向左移，唔遮右邊窗簾頂部 */
+#jingxinHost .cabin-stage.cabin-depth-gb89 #wxBtn{
+  right:24px!important;
+}

@@ -393,13 +393,8 @@
     if ($("#moodTopDate")) $("#moodTopDate").textContent = formatTopDate(now);
     const scene = $("#cabinScene");
     const period = state.settings.autoPeriod !== false ? periodLabel(now).key : (state.settings.forcePeriod || "midday");
-    // 底圖永遠 cabin-scene（raw 純裁），像素唔改；時段只改 data-period 透明疊層
-    if (scene) {
-      const fixed = V4_BASE + "cabin-base-no-character-no-cat.jpg";
-      if (scene.getAttribute("src") !== fixed) {
-        scene.setAttribute("src", fixed);
-      }
-    }
+    // GB89：預設女仔＋有雨用深度空間底圖；其他維持舊底圖。時段只改 data-period 透明疊層
+    syncCabinDepthGb89Scene();
     const stage = $("#cabinStage");
     if (stage) stage.setAttribute("data-period", period);
     // 夜晚湖面微閃；風喺朝早；霧喺黃昏
@@ -433,6 +428,39 @@
 
   // v4 官方素材疊層與自然安靜實時貓貓動畫（零改圖、零濾鏡、雙緩衝淡入淡出）
   // v4b：瞓覺只做貼地慢呼吸（底部中心 scaleY 1.000–1.015，4.5 秒），行路每幀連續移動＋按路程同步腳步
+  const HOME_PERSON_LEFT = "36.5%";   // GB87 主頁小屋人物中心（自訂預覽維持 32%）
+  const HOME_CAT_X = 58.75;         // GB87 主頁瞓覺貓固定位置（自訂預覽維持 56）
+
+  // GB89 depth：預設長髮女仔＋米色衫＋有雨時，用附圖空間底圖（真正標誌已烤入）；其他組合維持舊底圖＋疊層
+  function isCabinDepthGb89Proof() {
+    const g = normGender(state.settings.gender);
+    const shirt = normShirt(state.settings.shirt);
+    const cat = normCat(state.settings.cat);
+    if (!state.settings.hair) state.settings.hair = HAIR_DEFAULT[g] || "long";
+    const hair = state.settings.hair;
+    // 證明階段：只套預設長髮女仔＋米色衫＋橙貓；換貓就回到舊底圖疊層
+    return g === "girl" && hair === "long" && shirt === "beige" && cat === "orange";
+  }
+
+  function syncCabinDepthGb89Scene() {
+    const stage = $("#cabinStage");
+    const scene = $("#cabinScene");
+    const depthWanted = isCabinDepthGb89Proof() && !!(stage && stage.classList.contains("wx-rain-scene-gb88"));
+    if (stage) stage.classList.toggle("cabin-depth-gb89", depthWanted);
+    if (scene) {
+      const fixed = depthWanted
+        ? (V4_BASE + "cabin-depth-gb89-curtain-full-gb89.png")
+        : (V4_BASE + "cabin-base-no-character-no-cat.jpg");
+      if (scene.getAttribute("src") !== fixed) scene.setAttribute("src", fixed);
+    }
+    // GB89 fix：深度模式都顯示原本嘅真正清風寮標誌疊層（同一素材、同一闊度 17.34%），位置由 CSS 置中喺新木牌
+    const plaque = $("#plaqueLogoV18");
+    if (plaque && plaque.style.opacity === "0") {
+      plaque.style.opacity = "";
+    }
+    return depthWanted;
+  }
+
   const CAT_BASE_W = 22.0;          // 統一比例，全程唔突變大細
   const CAT_MAINE_SCALE = 1.15;     // 緬因貓放大約 15%
   const CAT_ANCHOR_TY = -94.5;      // v4 全部 120 幀統一底部留白 14/256 (5.47%)
@@ -504,11 +532,11 @@
     breed: "orange",
     state: "sleep",
     seqIdx: 0,
-    x: 56,
+    x: HOME_CAT_X,
     y: 92,
-    fromX: 56,
+    fromX: HOME_CAT_X,
     fromY: 92,
-    toX: 56,
+    toX: HOME_CAT_X,
     toY: 92,
     flipX: false,
     bobPx: 0,
@@ -725,14 +753,14 @@
     const M30 = CAT_MODE === "realtime30";
 
     if (nextState === "sleep") {
-      catAnim.x = 56; catAnim.y = 92; catAnim.flipX = false;
+      catAnim.x = HOME_CAT_X; catAnim.y = 92; catAnim.flipX = false;
       catAnim.stateDur = CAT_MODE === "demo" ? 1600
         : (M30 ? 16000 : (CAT_MODE === "realtime60" ? 34000 : randRange(180000, 480000)));
       catAnim.sleepShowingAlt = false;
       catAnim.sleepAltNextAt = now + (M30 ? 6500 : randRange(9000, 16000));
       catAnim.sleepAltUntil = 0;
     } else if (nextState === "wake-sit") {
-      catAnim.x = 56; catAnim.y = 92; catAnim.flipX = false;
+      catAnim.x = HOME_CAT_X; catAnim.y = 92; catAnim.flipX = false;
       catAnim.stateDur = CAT_MODE === "demo" ? 1000
         : (M30 ? 2000 : (CAT_MODE === "realtime60" ? 7000 : randRange(20000, 40000)));
     } else if (nextState === "stretch") {
@@ -763,7 +791,7 @@
       catAnim.toX = 56; catAnim.toY = 92; catAnim.flipX = catAnim.toX < catAnim.fromX;
       catAnim.stateDur = walkDurationMs(catAnim.fromX, catAnim.fromY, catAnim.toX, catAnim.toY);
     } else if (nextState === "settle-sit") {
-      catAnim.x = 56; catAnim.y = 92; catAnim.flipX = false;
+      catAnim.x = HOME_CAT_X; catAnim.y = 92; catAnim.flipX = false;
       catAnim.stateDur = CAT_MODE === "demo" ? 800 : randRange(3000, 5000);
     } else if (nextState === "walk-to-affection") {
       catAnim.fromX = catAnim.x; catAnim.fromY = catAnim.y;
@@ -839,7 +867,7 @@
     // ordinary fixed sleep-1 only: planted breath 1.000-1.012 over 4.5s
     // no walk/stretch/roam/pose-swap; blink/tail reported separately
     catAnim.state = "sleep";
-    catAnim.x = 56;
+    catAnim.x = HOME_CAT_X;
     catAnim.y = 92;
     catAnim.flipX = false;
     catAnim.bobPx = 0;
@@ -1368,20 +1396,45 @@
       chars.hidden = true;
       chars.setAttribute("aria-hidden", "true");
     }
+    const homeShadow = document.querySelector("#cclHome .ccl-char-shadow");
+    if (homeShadow) homeShadow.style.left = HOME_PERSON_LEFT;
     const g = normGender(state.settings.gender);
     const shirt = normShirt(state.settings.shirt);
     const cat = normCat(state.settings.cat);
-    const charSrc = V4_BASE + "character/" + g + "-" + shirt + ".png";
-
+    if (!state.settings.hair) state.settings.hair = HAIR_DEFAULT[g] || "long";
+    const hair = state.settings.hair;
+    const hairDef = HAIR_DEFAULT[g] || "long";
+    const charSrc = (hair === hairDef)
+      ? (V4_BASE + "character/" + g + "-" + shirt + ".png")
+      : (V4_HAIR_CARDS + g + "-" + hair + "-" + shirt + ".png");
     ["cclHome", "cclPreview"].forEach((id) => {
       const wrap = document.getElementById(id);
       if (!wrap) return;
       wrap.hidden = false;
       const pImg = wrap.querySelector(".ccl-person");
       if (pImg) {
-        if (pImg.getAttribute("src") !== charSrc) pImg.setAttribute("src", charSrc);
-        pImg.style.left = "32%";
-        pImg.style.top = "96%";
+        // GB88：主頁預設女生＋長髮＋米色衫，改用望向瞓覺貓嘅四分之三側身坐姿；其他組合唔變
+        const useSrc = (id === "cclHome" && g === "girl" && hair === "long" && shirt === "beige")
+          ? (V4_BASE + "character/girl-beige-lookcat-gb88.png") : charSrc;
+        if (pImg.getAttribute("src") !== useSrc) pImg.setAttribute("src", useSrc);
+        pImg.style.left = (id === "cclHome") ? HOME_PERSON_LEFT : "32%";
+        // GB89b：主頁預設女生＋長髮＋米色衫，座椅縮細 22.5% 並右移，人物跟住坐返喺坐墊上
+        if (id === "cclHome" && g === "girl" && hair === "long" && shirt === "beige") pImg.style.left = "38.5%";
+        // GB89：主頁預設女生＋長髮＋米色衫，坐上冇腳有靠背嘅日式座椅，所以人物向上移少少坐喺坐墊上；其他組合唔變
+        const zaisuGb89 = (id === "cclHome" && g === "girl" && hair === "long" && shirt === "beige");
+        pImg.style.top = zaisuGb89 ? "88.5%" : "96%";
+        if (id === "cclHome") {
+          const zEl = document.getElementById("cclZaisuGb89");
+          const depthOn = syncCabinDepthGb89Scene();
+          // 深度底圖已含人物／座椅／貓，隱藏疊層避免貼紙重影
+          if (zEl) zEl.hidden = depthOn ? true : !zaisuGb89;
+          if (homeShadow) homeShadow.style.display = (depthOn || zaisuGb89) ? "none" : "";
+          pImg.style.opacity = depthOn ? "0" : "";
+          const catBox = document.querySelector("#cclHome .ccl-cat-box");
+          if (catBox) catBox.style.opacity = depthOn ? "0" : "";
+          const catSh = document.querySelector("#cclHome .ccl-cat-shadow");
+          if (catSh) catSh.style.opacity = depthOn ? "0" : "";
+        }
         pImg.style.width = "30%";
         pImg.style.transform = "translate(-50%, -100%)";
       }
@@ -1404,7 +1457,7 @@
     if (breedChanged || !catAnim.rafId) {
       catAnim.shownSrc = "";
       catAnim.state = "sleep";
-      catAnim.x = 56;
+      catAnim.x = HOME_CAT_X;
       catAnim.y = 92;
       catAnim.flipX = false;
       renderHomeCat(true);
@@ -1678,40 +1731,165 @@
     });
   }
 
-  /* —— WebAudio soft noise (no external files) —— */
+  /* —— WebAudio distinctive ambiences (local synthesis) —— */
   function ensureAudio() {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
     return audioCtx;
   }
   function stopNoiseNodes() {
     if (!noiseNodes) return;
-    try { noiseNodes.gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.15); } catch (e) {}
+    const nodes = noiseNodes;
+    noiseNodes = null;
+    try { nodes.master.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.12); } catch (e) {}
     setTimeout(() => {
-      try { noiseNodes.src.stop(); } catch (e) {}
-      try { noiseNodes.src.disconnect(); noiseNodes.filter.disconnect(); noiseNodes.gain.disconnect(); } catch (e) {}
-      noiseNodes = null;
-    }, 200);
+      (nodes.stoppers || []).forEach((fn) => { try { fn(); } catch (e) {} });
+      (nodes.graph || []).forEach((n) => { try { n.disconnect(); } catch (e) {} });
+    }, 180);
+  }
+  function makeNoiseBuffer(ctx, seconds, fn) {
+    const len = Math.max(1, Math.floor(seconds * ctx.sampleRate));
+    const buffer = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = fn(i, ctx.sampleRate);
+    return buffer;
   }
   function startNoise(kind) {
     const ctx = ensureAudio();
     stopNoiseNodes();
-    const bufferSize = 2 * ctx.sampleRate;
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
-    const src = ctx.createBufferSource();
-    src.buffer = buffer;
-    src.loop = true;
-    const filter = ctx.createBiquadFilter();
-    const gain = ctx.createGain();
-    gain.gain.value = 0.0001;
-    if (kind === "rain") { filter.type = "lowpass"; filter.frequency.value = 900; gain.gain.value = 0.08; }
-    else if (kind === "waves") { filter.type = "lowpass"; filter.frequency.value = 400; gain.gain.value = 0.1; }
-    else if (kind === "forest") { filter.type = "bandpass"; filter.frequency.value = 1200; filter.Q.value = 0.7; gain.gain.value = 0.06; }
-    else { filter.type = "lowpass"; filter.frequency.value = 280; gain.gain.value = 0.05; }
-    src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
-    src.start();
-    noiseNodes = { src, filter, gain };
+    const master = ctx.createGain();
+    master.gain.value = 0.0001;
+    master.connect(ctx.destination);
+    const graph = [master];
+    const stoppers = [];
+    const t0 = ctx.currentTime;
+
+    if (kind === "rain") {
+      const bed = makeNoiseBuffer(ctx, 2.5, (i) => {
+        const n = Math.random() * 2 - 1;
+        const spark = (Math.random() < 0.012 ? (Math.random() * 2 - 1) * 0.9 : 0);
+        return n * 0.55 + spark;
+      });
+      const src = ctx.createBufferSource();
+      src.buffer = bed; src.loop = true;
+      const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 600;
+      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 3800; lp.Q.value = 0.5;
+      const g = ctx.createGain(); g.gain.value = 0.11;
+      src.connect(hp); hp.connect(lp); lp.connect(g); g.connect(master);
+      src.start();
+      stoppers.push(() => { try { src.stop(); } catch (e) {} });
+      graph.push(src, hp, lp, g);
+      const dripBuf = makeNoiseBuffer(ctx, 0.08, (i, s) => {
+        const t = i / s;
+        return (Math.random() * 2 - 1) * Math.exp(-t * 55);
+      });
+      let dripTimer = null;
+      const scheduleDrip = () => {
+        if (!noiseNodes || noiseNodes.kind !== "rain") return;
+        const dsrc = ctx.createBufferSource();
+        dsrc.buffer = dripBuf;
+        const dg = ctx.createGain(); dg.gain.value = 0.035 + Math.random() * 0.03;
+        const df = ctx.createBiquadFilter(); df.type = "bandpass"; df.frequency.value = 1800 + Math.random() * 2200; df.Q.value = 1.2;
+        dsrc.connect(df); df.connect(dg); dg.connect(master);
+        dsrc.start();
+        dripTimer = setTimeout(scheduleDrip, 140 + Math.random() * 320);
+      };
+      scheduleDrip();
+      stoppers.push(() => clearTimeout(dripTimer));
+      master.gain.linearRampToValueAtTime(1, t0 + 0.2);
+    } else if (kind === "waves") {
+      const bed = makeNoiseBuffer(ctx, 4, (i) => Math.random() * 2 - 1);
+      const src = ctx.createBufferSource();
+      src.buffer = bed; src.loop = true;
+      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 320; lp.Q.value = 0.7;
+      const g = ctx.createGain(); g.gain.value = 0.02;
+      const lfo = ctx.createOscillator(); lfo.type = "sine"; lfo.frequency.value = 0.08;
+      const lfoGain = ctx.createGain(); lfoGain.gain.value = 0.09;
+      lfo.connect(lfoGain); lfoGain.connect(g.gain);
+      const lfo2 = ctx.createOscillator(); lfo2.type = "sine"; lfo2.frequency.value = 0.05;
+      const lfo2g = ctx.createGain(); lfo2g.gain.value = 180;
+      lfo2.connect(lfo2g); lfo2g.connect(lp.frequency);
+      src.connect(lp); lp.connect(g); g.connect(master);
+      src.start(); lfo.start(); lfo2.start();
+      stoppers.push(() => { try { src.stop(); lfo.stop(); lfo2.stop(); } catch (e) {} });
+      graph.push(src, lp, g, lfo, lfoGain, lfo2, lfo2g);
+      master.gain.linearRampToValueAtTime(1, t0 + 0.35);
+    } else if (kind === "forest") {
+      const bed = makeNoiseBuffer(ctx, 3, (i, s) => {
+        const n = Math.random() * 2 - 1;
+        const wind = Math.sin((i / s) * Math.PI * 2 * 0.15) * 0.15;
+        return n * 0.35 + wind;
+      });
+      const src = ctx.createBufferSource();
+      src.buffer = bed; src.loop = true;
+      const bp = ctx.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = 900; bp.Q.value = 0.55;
+      const g = ctx.createGain(); g.gain.value = 0.055;
+      src.connect(bp); bp.connect(g); g.connect(master);
+      src.start();
+      stoppers.push(() => { try { src.stop(); } catch (e) {} });
+      graph.push(src, bp, g);
+      let chirpTimer = null;
+      const chirp = () => {
+        if (!noiseNodes || noiseNodes.kind !== "forest") return;
+        const osc = ctx.createOscillator();
+        const og = ctx.createGain();
+        const now = ctx.currentTime;
+        const f0 = 1800 + Math.random() * 2400;
+        osc.frequency.setValueAtTime(f0, now);
+        osc.frequency.exponentialRampToValueAtTime(f0 * (0.7 + Math.random() * 0.5), now + 0.12);
+        og.gain.setValueAtTime(0.0001, now);
+        og.gain.linearRampToValueAtTime(0.018 + Math.random() * 0.012, now + 0.02);
+        og.gain.exponentialRampToValueAtTime(0.0001, now + 0.14 + Math.random() * 0.1);
+        osc.connect(og); og.connect(master);
+        osc.start(now); osc.stop(now + 0.3);
+        if (Math.random() < 0.45) {
+          const tick = ctx.createOscillator();
+          const tg = ctx.createGain();
+          tick.type = "square";
+          tick.frequency.value = 5200 + Math.random() * 1800;
+          tg.gain.setValueAtTime(0.004, now);
+          tg.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+          tick.connect(tg); tg.connect(master);
+          tick.start(now); tick.stop(now + 0.05);
+        }
+        chirpTimer = setTimeout(chirp, 700 + Math.random() * 2200);
+      };
+      chirpTimer = setTimeout(chirp, 400);
+      stoppers.push(() => clearTimeout(chirpTimer));
+      master.gain.linearRampToValueAtTime(1, t0 + 0.25);
+    } else {
+      const bed = makeNoiseBuffer(ctx, 4, (i) => (Math.random() * 2 - 1) * 0.25);
+      const src = ctx.createBufferSource();
+      src.buffer = bed; src.loop = true;
+      const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 240; lp.Q.value = 0.6;
+      const g = ctx.createGain(); g.gain.value = 0.022;
+      src.connect(lp); lp.connect(g); g.connect(master);
+      src.start();
+      stoppers.push(() => { try { src.stop(); } catch (e) {} });
+      graph.push(src, lp, g);
+      let cricketTimer = null;
+      const cricket = () => {
+        if (!noiseNodes || noiseNodes.kind !== "night") return;
+        const now = ctx.currentTime;
+        for (let k = 0; k < 3; k++) {
+          const osc = ctx.createOscillator();
+          const og = ctx.createGain();
+          const t = now + k * 0.07;
+          osc.frequency.value = 3400 + Math.random() * 400;
+          og.gain.setValueAtTime(0.0001, t);
+          og.gain.linearRampToValueAtTime(0.006, t + 0.01);
+          og.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+          osc.connect(og); og.connect(master);
+          osc.start(t); osc.stop(t + 0.08);
+        }
+        cricketTimer = setTimeout(cricket, 2800 + Math.random() * 4500);
+      };
+      cricketTimer = setTimeout(cricket, 1600);
+      stoppers.push(() => clearTimeout(cricketTimer));
+      master.gain.linearRampToValueAtTime(1, t0 + 0.4);
+    }
+
+    noiseNodes = { kind, master, graph, stoppers };
     setRainFx(kind === "rain");
   }
 
@@ -1826,6 +2004,14 @@
     $("#wxBtn") && $("#wxBtn").classList.remove("need");
     // weather label and window rain must agree
     const raining = w && (w.desc === "有雨" || w.desc === "雷暴");
+    // GB88：窗景跟天氣標籤：標籤有雨／雷暴先轉陰雨
+    const stageGb88 = $("#cabinStage");
+    if (stageGb88) stageGb88.classList.toggle("wx-rain-scene-gb88", !!raining);
+    // GB89：有雨標籤先切深度底圖，並同窗景一致
+    syncCabinDepthGb89Scene();
+    if (typeof applyCabinCustom === "function") {
+      try { applyCabinCustom(); } catch (e) {}
+    }
     const noiseRain = !!(noise.playing && ((NOISES.find((x) => x.id === noise.id) || {}).kind === "rain"));
     if (raining) {
       setRainFx(true);

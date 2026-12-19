@@ -520,7 +520,7 @@
 #jingxinHost .cabin-stage.fx-lake-on .fx-lake{opacity:.5}
 #jingxinHost .cabin-stage[data-period="night"] .fx-fireflies{opacity:.85}
 #jingxinHost .fx-rain{
-  background:repeating-linear-gradient(185deg, transparent 0 14px, rgba(200,220,255,.35) 14px 15px, transparent 15px 28px);
+  background:repeating-linear-gradient(185deg, transparent 0 20px, rgba(200,220,255,.18) 20px 20.7px, transparent 20.7px 40px);
   animation:jxRain 0.7s linear infinite;
 }
 @keyframes jxRain{from{transform:translateY(-20px)}to{transform:translateY(20px)}}
@@ -885,7 +885,7 @@
   background-size: 46px 64px, 70px 90px !important;
   animation: jxRainFall .55s linear infinite !important;
 }
-#jingxinHost .cabin-stage.fx-rain-on .fx-rain{ opacity: .72 !important; }
+#jingxinHost .cabin-stage.fx-rain-on .fx-rain{ opacity: .35 !important; }
 @keyframes jxRainFall{
   from{ background-position: 0 0, 0 0; }
   to{ background-position: -18px 64px, -28px 90px; }
@@ -1223,7 +1223,7 @@
   font:700 .74rem/1.1 system-ui,"PingFang HK","Noto Sans TC",sans-serif; white-space:nowrap;
 }
 #jingxinHost .home-noise-head .noise-timer{ margin-left:0 !important; }
-#jingxinHost .noise-purr-mute.on{ background:#E6D3B8; color:#8A7766; text-decoration:line-through; }
+#jingxinHost .noise-purr-mute.on{ background:#E6D3B8; color:#8A7766; text-decoration:none; }
 #jingxinHost .cabin-purr-mute{ display:none !important; }
 /* 3. 木牌標誌：內闊約 92%，置中，清晰深啡，輕微浮雕 */
 #jingxinHost .cabin-plaque-logo-v18{
@@ -1258,5 +1258,5 @@
 
 /* v19b: 主頁底部預留位改為剛好等於導覽高度，捲動區延伸到導覽上邊，好好錫自己標題可以喺導覽上面露出 */
 #jingxinHost #jingxinApp .page#page-home{
-  padding-bottom: calc(var(--nav-h, 76px) + var(--safe-b, 0px)) !important;
+  padding-bottom: calc(var(--nav-h, 76px) + var(--safe-b, 0px) + 28px) !important;
 }
