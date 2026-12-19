@@ -431,34 +431,159 @@
   const HOME_PERSON_LEFT = "36.5%";   // GB87 主頁小屋人物中心（自訂預覽維持 32%）
   const HOME_CAT_X = 58.75;         // GB87 主頁瞓覺貓固定位置（自訂預覽維持 56）
 
-  // GB89 depth：預設長髮女仔＋米色衫＋有雨時，用附圖空間底圖（真正標誌已烤入）；其他組合維持舊底圖＋疊層
-  function isCabinDepthGb89Proof() {
-    const g = normGender(state.settings.gender);
-    const shirt = normShirt(state.settings.shirt);
-    const cat = normCat(state.settings.cat);
-    if (!state.settings.hair) state.settings.hair = HAIR_DEFAULT[g] || "long";
-    const hair = state.settings.hair;
-    // 證明階段：只套預設長髮女仔＋米色衫＋橙貓；換貓就回到舊底圖疊層
-    return g === "girl" && hair === "long" && shirt === "beige" && cat === "orange";
+  // GB93: empty-cabin weather videos as looping plates; person/cat always overlays
+  const GB93_VID_BASE = V4_BASE + "weather-videos/";
+  const GB93_WEATHER_VID = {
+    "晴朗": { key: "sunny", file: "sunny.mp4", poster: "sunny-poster.jpg", cls: "wx-vid-sunny" },
+    "多雲": { key: "cloudy", file: "cloudy.mp4", poster: "cloudy-poster.jpg", cls: "wx-vid-cloudy" },
+    "陰天": { key: "overcast", file: "overcast.mp4", poster: "overcast-poster.jpg", cls: "wx-vid-overcast" },
+    "有霧": { key: "fog", file: "fog.mp4", poster: "fog-poster.jpg", cls: "wx-vid-fog" },
+    "有雪": { key: "snow", file: "snow.mp4", poster: "snow-poster.jpg", cls: "wx-vid-snow" },
+    "有雨": { key: "rain", file: "rain.mp4", poster: "rain-poster.jpg", cls: "wx-vid-rain" },
+    "落雨": { key: "rain", file: "rain.mp4", poster: "rain-poster.jpg", cls: "wx-vid-rain" },
+    "雷暴": { key: "rain", file: "rain.mp4", poster: "rain-poster.jpg", cls: "wx-vid-thunder" },
+  };
+  const GB93_PERSON_LEFT = "41.20%";
+  const GB93_PERSON_TOP = "83.60%";
+  const GB93_PERSON_WIDTH = "30%";
+  const GB93_CAT_X = 58.80;
+  const GB93_CAT_Y = 86.40;
+  const GB93_CAT_SCALE = 18.5 / 22;
+  const GB92_CAT_SCALE = GB93_CAT_SCALE;
+  const GB92_PERSON_LEFT = GB93_PERSON_LEFT;
+  const GB92_PERSON_TOP = GB93_PERSON_TOP;
+  let gb93CurrentVidKey = "";
+  let gb93CabinObserver = null;
+
+  function gb93WeatherInfo(desc) {
+    return GB93_WEATHER_VID[desc] || GB93_WEATHER_VID["多雲"];
+  }
+  function gb93ShouldAnimateVideo() {
+    if (document.hidden) return false;
+    if (typeof reducedMotionMQ !== "undefined" && reducedMotionMQ && reducedMotionMQ.matches) return false;
+    const stage = document.getElementById("cabinStage");
+    if (!stage || !stage.classList.contains("cabin-video-gb93")) return false;
+    const home = document.getElementById("page-home");
+    if (home && home.classList.contains("hidden")) return false;
+    if (stage.dataset.gb93InView === "0") return false;
+    return true;
+  }
+  function gb93ApplyStageVidClass(info) {
+    const stage = document.getElementById("cabinStage");
+    if (!stage) return;
+    ["wx-vid-sunny","wx-vid-cloudy","wx-vid-overcast","wx-vid-fog","wx-vid-snow","wx-vid-rain","wx-vid-thunder"].forEach((c) => stage.classList.remove(c));
+    if (info && info.cls) stage.classList.add(info.cls);
+  }
+  function gb93SyncWeatherVideo(desc) {
+    const info = gb93WeatherInfo(desc || "多雲");
+    const vid = document.getElementById("cabinBgVideo");
+    const still = document.getElementById("cabinBgStill");
+    const posterUrl = GB93_VID_BASE + info.poster;
+    const videoUrl = GB93_VID_BASE + info.file;
+    gb93ApplyStageVidClass(info);
+    if (still && still.getAttribute("src") !== posterUrl) still.setAttribute("src", posterUrl);
+    const wantAnim = gb93ShouldAnimateVideo();
+    if (!wantAnim) {
+      if (vid) { try { vid.pause(); } catch (e) {} vid.setAttribute("hidden", ""); }
+      if (still) still.removeAttribute("hidden");
+      gb93CurrentVidKey = info.key + ":still";
+      return;
+    }
+    if (still) still.setAttribute("hidden", "");
+    if (!vid) return;
+    vid.removeAttribute("hidden");
+    if (gb93CurrentVidKey !== info.key) {
+      if (vid.getAttribute("src") !== videoUrl) {
+        vid.setAttribute("poster", posterUrl);
+        vid.src = videoUrl;
+        try { vid.load(); } catch (e) {}
+        const playWhenReady = function() {
+          if (!gb93ShouldAnimateVideo()) return;
+          var p = vid.play();
+          if (p && p.catch) p.catch(function(){});
+        };
+        if (vid.readyState >= 2) playWhenReady();
+        else vid.addEventListener("canplay", playWhenReady, { once: true });
+      } else {
+        var p2 = vid.play();
+        if (p2 && p2.catch) p2.catch(function(){});
+      }
+      gb93CurrentVidKey = info.key;
+    } else if (vid.paused) {
+      var p3 = vid.play();
+      if (p3 && p3.catch) p3.catch(function(){});
+    }
+  }
+  function gb93PauseVideoIfNeeded() {
+    var vid = document.getElementById("cabinBgVideo");
+    var still = document.getElementById("cabinBgStill");
+    if (!gb93ShouldAnimateVideo()) {
+      if (vid) { try { vid.pause(); } catch (e) {} vid.setAttribute("hidden", ""); }
+      if (still) still.removeAttribute("hidden");
+    } else {
+      var desc = "多雲";
+      try { if (lastWeatherSnap && lastWeatherSnap.desc) desc = lastWeatherSnap.desc; } catch (e) {}
+      if (String(gb93CurrentVidKey).indexOf(":still") >= 0) gb93CurrentVidKey = "";
+      gb93SyncWeatherVideo(desc);
+    }
+  }
+  function gb93InitVideoLifecycle() {
+    var stage = document.getElementById("cabinStage");
+    if (!stage) return;
+    stage.classList.add("cabin-video-gb93");
+    if (!stage.dataset.gb93InView) stage.dataset.gb93InView = "1";
+    if (!gb93CabinObserver && typeof IntersectionObserver === "function") {
+      gb93CabinObserver = new IntersectionObserver(function(entries) {
+        entries.forEach(function(en) {
+          en.target.dataset.gb93InView = (en.isIntersecting && en.intersectionRatio > 0.05) ? "1" : "0";
+        });
+        gb93PauseVideoIfNeeded();
+      }, { threshold: [0, 0.05, 0.2] });
+      gb93CabinObserver.observe(stage);
+    }
+    if (!window.__gb93VisHook) {
+      window.__gb93VisHook = true;
+      document.addEventListener("visibilitychange", gb93PauseVideoIfNeeded);
+      if (typeof reducedMotionMQ !== "undefined" && reducedMotionMQ) {
+        var onrm = function() { gb93PauseVideoIfNeeded(); };
+        if (reducedMotionMQ.addEventListener) reducedMotionMQ.addEventListener("change", onrm);
+        else if (reducedMotionMQ.addListener) reducedMotionMQ.addListener(onrm);
+      }
+    }
   }
 
+  function isCabinDepthGb89Proof() {
+    return false;
+  }
+  function gb92RoomOn() {
+    return true;
+  }
+  function gb92SunnyOn() {
+    try { return !!(lastWeatherSnap && lastWeatherSnap.desc === "晴朗"); } catch (e) { return false; }
+  }
+  function gb92SyncPreview() {
+    var pv = document.getElementById("customPreviewCabin");
+    var desc = "多雲";
+    try { if (lastWeatherSnap && lastWeatherSnap.desc) desc = lastWeatherSnap.desc; } catch (e) {}
+    var info = gb93WeatherInfo(desc);
+    var want = GB93_VID_BASE + info.poster;
+    if (pv && pv.getAttribute("src") !== want) pv.setAttribute("src", want);
+    var pw = document.getElementById("cclPreview");
+    if (pw) pw.classList.add("gb92-room-preview");
+  }
   function syncCabinDepthGb89Scene() {
-    const stage = $("#cabinStage");
-    const scene = $("#cabinScene");
-    const depthWanted = isCabinDepthGb89Proof() && !!(stage && stage.classList.contains("wx-rain-scene-gb88"));
-    if (stage) stage.classList.toggle("cabin-depth-gb89", depthWanted);
-    if (scene) {
-      const fixed = depthWanted
-        ? (V4_BASE + "cabin-depth-gb89-curtain-full-gb89.png")
-        : (V4_BASE + "cabin-base-no-character-no-cat.jpg");
-      if (scene.getAttribute("src") !== fixed) scene.setAttribute("src", fixed);
+    var stage = $("#cabinStage");
+    if (stage) {
+      stage.classList.remove("cabin-depth-gb89");
+      stage.classList.add("cabin-video-gb93");
+      stage.classList.add("cabin-room-gb92");
     }
-    // GB89 fix：深度模式都顯示原本嘅真正清風寮標誌疊層（同一素材、同一闊度 17.34%），位置由 CSS 置中喺新木牌
-    const plaque = $("#plaqueLogoV18");
-    if (plaque && plaque.style.opacity === "0") {
-      plaque.style.opacity = "";
-    }
-    return depthWanted;
+    var desc = "多雲";
+    try { if (lastWeatherSnap && lastWeatherSnap.desc) desc = lastWeatherSnap.desc; } catch (e) {}
+    gb93SyncWeatherVideo(desc);
+    var plaque = $("#plaqueLogoV18");
+    if (plaque && plaque.style.opacity === "0") plaque.style.opacity = "";
+    return false;
   }
 
   const CAT_BASE_W = 22.0;          // 統一比例，全程唔突變大細
@@ -466,6 +591,7 @@
   const CAT_ANCHOR_TY = -94.5;      // v4 全部 120 幀統一底部留白 14/256 (5.47%)
   const BREATH_MS = 4500;           // 呼吸週期 4.5 秒
   const BREATH_AMP = 0.012;         // scaleY 1.000 → 1.015
+  const GB93_SLEEP_ONLY = true;
   const WALK_PEAK_PXPS = 16;        // 三次方緩入緩出嘅最高速度（390px 闊手機基準）≈ 12–18 px/s
   const WALK_FRAME_PEAK_MS = 105;   // 最高速時每格約 105ms（90–120ms）
   const WALK_FRAME_MAX_HOLD_MS = 140;
@@ -685,10 +811,18 @@
       box.style.left = catAnim.x.toFixed(3) + "%";
       box.style.top = catAnim.y.toFixed(3) + "%";
       box.style.width = wPct + "%";
+      if (catAnim.state === "sleep") {
+        box.style.left = GB93_CAT_X.toFixed(3) + "%";
+        box.style.top = GB93_CAT_Y.toFixed(3) + "%";
+        box.style.width = (wPct * GB93_CAT_SCALE).toFixed(2) + "%";
+        catAnim.x = GB93_CAT_X;
+        catAnim.y = GB93_CAT_Y;
+      }
+
       let tf = "translate(-50%, " + CAT_ANCHOR_TY + "%)";
       if (catAnim.flipX) tf += " scaleX(-1)";
       if (catAnim.state === "sleep") {
-        tf += " scaleY(" + catAnim.breathSy.toFixed(5) + ")";
+        // GB91：唔再 scaleY，呼吸改由胸腔上下起伏畫布處理
       } else if (isWalkingState(catAnim.state)) {
         if (catAnim.bobPx) tf += " translateY(" + catAnim.bobPx.toFixed(3) + "px)";
         if (catAnim.swayDeg) tf += " rotate(" + catAnim.swayDeg.toFixed(3) + "deg)";
@@ -726,14 +860,14 @@
     const src = V4_BASE + "cat/" + breed + "/sleep-1.png";
     if (img) {
       if (img.getAttribute("src") !== src) img.setAttribute("src", src);
-      img.style.left = "56%";
-      img.style.top = "92%";
-      img.style.width = wPct + "%";
+      img.style.left = GB93_CAT_X.toFixed(3) + "%";
+      img.style.top = GB93_CAT_Y.toFixed(3) + "%";
+      img.style.width = (wPct * GB93_CAT_SCALE).toFixed(2) + "%";
       img.style.transform = "translate(-50%, " + CAT_ANCHOR_TY + "%)";
     }
     if (sh) {
-      sh.style.left = "56%";
-      sh.style.top = "91.4%";
+      sh.style.left = GB93_CAT_X.toFixed(3) + "%";
+      sh.style.top = (GB93_CAT_Y - 0.6).toFixed(3) + "%";
       sh.style.width = (wPct * 0.76).toFixed(2) + "%";
       sh.style.height = "3.4%";
     }
@@ -830,6 +964,19 @@
   }
 
   function tickCatAnim(now) {
+    // GB93_SLEEP_ONLY clamp
+    if (typeof GB93_SLEEP_ONLY !== "undefined" && GB93_SLEEP_ONLY) {
+      if (catAnim.state !== "sleep" && catAnim.state !== "affection") {
+        catAnim.state = "sleep";
+        catAnim.x = GB93_CAT_X;
+        catAnim.y = GB93_CAT_Y;
+        catAnim.flipX = false;
+      } else if (catAnim.state === "sleep") {
+        catAnim.x = GB93_CAT_X;
+        catAnim.y = GB93_CAT_Y;
+      }
+    }
+
     if (isAnimPaused()) {
       if (catAnim.pausedAt === null) catAnim.pausedAt = now;
       catAnim.lastTick = null;
@@ -1413,32 +1560,34 @@
       wrap.hidden = false;
       const pImg = wrap.querySelector(".ccl-person");
       if (pImg) {
-        // GB88：主頁預設女生＋長髮＋米色衫，改用望向瞓覺貓嘅四分之三側身坐姿；其他組合唔變
-        const useSrc = (id === "cclHome" && g === "girl" && hair === "long" && shirt === "beige")
-          ? (V4_BASE + "character/girl-beige-lookcat-gb88.png") : charSrc;
+        // GB93：全部組合一律用 lookcat 透明圖層
+        const useSrc = V4_BASE + "lookcat/" + g + "-" + hair + "-" + shirt + ".png";
         if (pImg.getAttribute("src") !== useSrc) pImg.setAttribute("src", useSrc);
-        pImg.style.left = (id === "cclHome") ? HOME_PERSON_LEFT : "32%";
-        // GB89b：主頁預設女生＋長髮＋米色衫，座椅縮細 22.5% 並右移，人物跟住坐返喺坐墊上
-        if (id === "cclHome" && g === "girl" && hair === "long" && shirt === "beige") pImg.style.left = "38.5%";
-        // GB89：主頁預設女生＋長髮＋米色衫，坐上冇腳有靠背嘅日式座椅，所以人物向上移少少坐喺坐墊上；其他組合唔變
-        const zaisuGb89 = (id === "cclHome" && g === "girl" && hair === "long" && shirt === "beige");
-        pImg.style.top = zaisuGb89 ? "88.5%" : "96%";
+        // GB93 fixed anchors for every combo
+        syncCabinDepthGb89Scene();
+        pImg.style.left = GB93_PERSON_LEFT;
+        pImg.style.top = GB93_PERSON_TOP;
+        pImg.style.width = GB93_PERSON_WIDTH;
+        pImg.style.transform = "translate(-50%, -100%)";
+        pImg.style.opacity = "";
         if (id === "cclHome") {
           const zEl = document.getElementById("cclZaisuGb89");
-          const depthOn = syncCabinDepthGb89Scene();
-          // 深度底圖已含人物／座椅／貓，隱藏疊層避免貼紙重影
-          if (zEl) zEl.hidden = depthOn ? true : !zaisuGb89;
-          if (homeShadow) homeShadow.style.display = (depthOn || zaisuGb89) ? "none" : "";
-          pImg.style.opacity = depthOn ? "0" : "";
+          if (zEl) zEl.hidden = true;
+          if (homeShadow) {
+            homeShadow.style.display = "";
+            homeShadow.style.left = GB93_PERSON_LEFT;
+            homeShadow.style.top = GB93_PERSON_TOP;
+            homeShadow.style.transform = "translate(-50%, -30%)";
+          }
           const catBox = document.querySelector("#cclHome .ccl-cat-box");
-          if (catBox) catBox.style.opacity = depthOn ? "0" : "";
+          if (catBox) catBox.style.opacity = "";
           const catSh = document.querySelector("#cclHome .ccl-cat-shadow");
-          if (catSh) catSh.style.opacity = depthOn ? "0" : "";
+          if (catSh) catSh.style.opacity = "";
         }
-        pImg.style.width = "30%";
-        pImg.style.transform = "translate(-50%, -100%)";
+
       }
     });
+    gb92SyncPreview();
 
     // 自訂預覽頁嘅貓：安靜瞓覺姿勢（原圖，零濾鏡）
     renderPreviewCat(cat);
@@ -1457,8 +1606,8 @@
     if (breedChanged || !catAnim.rafId) {
       catAnim.shownSrc = "";
       catAnim.state = "sleep";
-      catAnim.x = HOME_CAT_X;
-      catAnim.y = 92;
+      catAnim.x = GB93_CAT_X;
+      catAnim.y = GB93_CAT_Y;
       catAnim.flipX = false;
       renderHomeCat(true);
     }
@@ -1474,13 +1623,15 @@
     state.settings.shirt = shirtNow;
     state.settings.cat = catNow;
 
+    // GB90：選項卡縮圖都用望貓 lookcat（預設女生長髮米色用官方檔）
+    const lookcatThumb = (gg, hh, ss) => (gg === "girl" && hh === "long" && ss === "beige")
+      ? (V4_BASE + "lookcat/girl-long-beige.png")
+      : (V4_BASE + "lookcat/" + gg + "-" + hh + "-" + ss + ".png");
     const thumb = {
-      gender: (id) => V4_BASE + "character/" + id + "-" + shirtNow + ".png",
-      hair: (id) => id === HAIR_DEFAULT[g]
-        ? (V4_BASE + "character/" + g + "-" + shirtNow + ".png")
-        : (V4_HAIR_CARDS + g + "-" + id + "-" + shirtNow + ".png"),
+      gender: (id) => lookcatThumb(id, HAIR_DEFAULT[id] || "short", shirtNow),
+      hair: (id) => lookcatThumb(g, id, shirtNow),
       cat: (id) => V4_BASE + "cat/" + id + "/sleep-1.png",
-      shirt: (id) => V4_BASE + "character/" + g + "-" + id + ".png",
+      shirt: (id) => lookcatThumb(g, hairNow, id),
     };
     const bind = (elId, key, options) => {
       const row = $("#" + elId);
@@ -2003,11 +2154,10 @@
     lastWeatherSnap = w;
     $("#wxBtn") && $("#wxBtn").classList.remove("need");
     // weather label and window rain must agree
-    const raining = w && (w.desc === "有雨" || w.desc === "雷暴");
-    // GB88：窗景跟天氣標籤：標籤有雨／雷暴先轉陰雨
+    const raining = w && (w.desc === "有雨" || w.desc === "落雨" || w.desc === "雷暴");
     const stageGb88 = $("#cabinStage");
-    if (stageGb88) stageGb88.classList.toggle("wx-rain-scene-gb88", !!raining);
-    // GB89：有雨標籤先切深度底圖，並同窗景一致
+    if (stageGb88) stageGb88.classList.toggle("wx-rain-scene-gb88", false);
+    gb93SyncWeatherVideo(w && w.desc);
     syncCabinDepthGb89Scene();
     if (typeof applyCabinCustom === "function") {
       try { applyCabinCustom(); } catch (e) {}
@@ -2023,6 +2173,7 @@
     if ($("#wxIcon")) $("#wxIcon").textContent = w.icon || "⛅";
   }
   async function loadDefaultWeather() {
+    try { gb93InitVideoLifecycle(); } catch (e) {}
     try {
       const w = await fetchWeather(22.3308, 114.1622, "深水埗");
       applyWeather(w);
@@ -2220,4 +2371,301 @@
         breed: catAnim.breed };
     },
   };
+  // =========================================================================
+  // GB91：橙貓呼吸改做胸腔上下起伏（唔再 scaleY 1.000→1.012，避免望落似想企起身）
+  // 貓背／胸腔向上輕移，腳、肚底、身體底部唔郁；頭同尾尖只跟少少，尾尖冇擺動（0 度，唔超過 4 度）
+  // 套用：主頁深度底圖（貓烤入底圖）→ 喺底圖上面加一塊只蓋貓位置嘅畫布；
+  //       主頁其他組合嘅貓疊層 → 喺貓框入面用畫布畫；自訂外觀預覽嘅貓 → 同樣用畫布畫
+  // =========================================================================
+  const GB91_CSS_LIFT = 2.0;          // 吸氣頂點：貓背向上移 2 CSS px（390 闊畫面）
+  const GB91_DEPTH_SRC = V4_BASE + "cabin-depth-gb89-curtain-full-gb89.png";
+  const GB91_MASK_SRC = V4_BASE + "cat-breath-mask-gb91.png";
+  const gb91 = {
+    depthImg: null, maskImg: null, depthPix: null, maskPix: null, depthLoading: false,
+    sprites: {}, canvases: {}, lastBreath: -1, lastKey: "",
+  };
+  function gb91Smooth(a, b, x) {
+    let t = (x - a) / (b - a);
+    t = t < 0 ? 0 : (t > 1 ? 1 : t);
+    return t * t * (3 - 2 * t);
+  }
+  function gb91BreathAmount(now) {
+    if (isAnimPaused()) return 0;
+    const ph = ((now - catAnim.stateStart) % BREATH_MS) / BREATH_MS;
+    return 0.5 - 0.5 * Math.cos(2 * Math.PI * ph);
+  }
+  function gb91LoadImage(src, cb) {
+    const im = new Image();
+    im.onload = () => cb(im);
+    im.src = src;
+    return im;
+  }
+  function gb91Pixels(img) {
+    const c = document.createElement("canvas");
+    c.width = img.naturalWidth; c.height = img.naturalHeight;
+    const x = c.getContext("2d", { willReadFrequently: true });
+    x.drawImage(img, 0, 0);
+    return x.getImageData(0, 0, c.width, c.height);
+  }
+  function gb91EnsureDepth() {
+    if (gb91.depthPix || gb91.depthLoading) return;
+    gb91.depthLoading = true;
+    let n = 0;
+    const done = () => { if (++n === 2) { gb91.depthPix = gb91Pixels(gb91.depthImg); gb91.maskPix = gb91Pixels(gb91.maskImg); gb91.depthLoading = false; gb91.lastKey = ""; } };
+    gb91LoadImage(GB91_DEPTH_SRC, (im) => { gb91.depthImg = im; done(); });
+    gb91LoadImage(GB91_MASK_SRC, (im) => { gb91.maskImg = im; done(); });
+  }
+  // 由 alpha 計出貓嘅範圍，再計每個來源像素向上移幾多（來源像素單位）
+  function gb91DispField(alphaAt, W, H, box, A, opt) {
+    const { x0, x1, y0, y1 } = box;
+    const h = y1 - y0;
+    const w = x1 - x0;
+    const d = new Float32Array(W * H);
+    for (let y = Math.max(0, y0 - 3); y <= Math.min(H - 1, y1 + 3); y++) {
+      const fy = 1 - gb91Smooth(y0 + 0.45 * h, y1 - 0.05 * h, y);
+      if (fy <= 0) continue;
+      for (let x = Math.max(0, x0 - 3); x <= Math.min(W - 1, x1 + 3); x++) {
+        if (!alphaAt(x, y)) continue;
+        let fx = opt.head + (1 - opt.head) * gb91Smooth(x0 + opt.hx0 * w, x0 + opt.hx1 * w, x);
+        fx *= 1 - (1 - opt.tail) * gb91Smooth(x0 + opt.tx0 * w, x0 + opt.tx1 * w, x);
+        d[y * W + x] = A * fy * fx;
+      }
+    }
+    return d;
+  }
+  // 前向位移：來源像素 y 移去 y − d；目標行用反插值搵返來源行（最近鄰，保持像素風格）
+  function gb91ForwardWarp(srcData, W, H, d, box, out) {
+    out.set(srcData);
+    const yTop = Math.max(0, box.y0 - 14), yBot = Math.min(H - 1, box.y1 + 3);
+    const xL = Math.max(0, box.x0 - 3), xR = Math.min(W - 1, box.x1 + 3);
+    const n = yBot - yTop + 1;
+    const dst = new Float32Array(n);
+    for (let x = xL; x <= xR; x++) {
+      let any = false;
+      for (let i = 0; i < n; i++) { const y = yTop + i; dst[i] = y - d[y * W + x]; if (d[y * W + x] > 0) any = true; }
+      if (!any) continue;
+      let j = 0;
+      for (let Y = yTop; Y <= yBot; Y++) {
+        while (j < n - 2 && dst[j + 1] < Y) j++;
+        let s;
+        const a = dst[j], b = dst[j + 1];
+        if (Y <= dst[0]) s = yTop;
+        else if (b === a) s = yTop + j;
+        else s = yTop + j + (Y - a) / (b - a);
+        const si = Math.round(s);
+        const srcIdx = (si * W + x) * 4, dstIdx = (Y * W + x) * 4;
+        out[dstIdx] = srcData[srcIdx]; out[dstIdx + 1] = srcData[srcIdx + 1];
+        out[dstIdx + 2] = srcData[srcIdx + 2]; out[dstIdx + 3] = srcData[srcIdx + 3];
+      }
+    }
+  }
+  function gb91AlphaBox(data, W, H) {
+    let x0 = W, x1 = -1, y0 = H, y1 = -1;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (data[(y * W + x) * 4 + 3] > 20) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    }
+    return { x0, x1, y0, y1 };
+  }
+  function gb91MakeCanvas(parent, cls) {
+    let cv = parent.querySelector(":scope > canvas." + cls);
+    if (!cv) {
+      cv = document.createElement("canvas");
+      cv.className = cls;
+      cv.setAttribute("aria-hidden", "true");
+      cv.style.position = "absolute";
+      cv.style.pointerEvents = "none";
+      parent.appendChild(cv);
+    }
+    return cv;
+  }
+  // ---------- 深度底圖：貓烤入底圖 ----------
+  // 用同底圖一樣大（1771×1328）嘅透明圖，只喺貓位置放入起伏後嘅像素，再用同底圖一樣嘅尺寸／object-fit 顯示，
+  // 咁瀏覽器縮放方式同底圖一樣，靜止時同原圖一致，唔會變矇或者有接縫
+  function gb91MakeDepthImg(stage) {
+    let im = stage.querySelector(":scope > img.gb91-depth-breath");
+    if (!im) {
+      im = document.createElement("img");
+      im.className = "gb91-depth-breath";
+      im.alt = "";
+      im.setAttribute("aria-hidden", "true");
+      im.draggable = false;
+      im.style.cssText = "position:absolute;left:0;top:0;pointer-events:none;z-index:1;object-fit:contain;object-position:50% 0%;";
+      stage.appendChild(im);
+    }
+    return im;
+  }
+  function gb91RenderDepth(breath, stageW) {
+    const stage = document.getElementById("cabinStage");
+    const scene = document.getElementById("cabinScene");
+    if (!stage || !scene) return;
+    gb91EnsureDepth();
+    const im = gb91MakeDepthImg(stage);
+    const depthOn = stage.classList.contains("cabin-depth-gb89") && (scene.getAttribute("src") || "").indexOf("cabin-depth-gb89-curtain-full-gb89") >= 0;
+    if (!depthOn || !gb91.depthPix) { im.style.display = "none"; return; }
+    const ir = scene.getBoundingClientRect();
+    const sr = stage.getBoundingClientRect();
+    im.style.display = "block";
+    im.style.left = (ir.left - sr.left) + "px";
+    im.style.top = (ir.top - sr.top) + "px";
+    im.style.width = ir.width + "px";
+    im.style.height = ir.height + "px";
+    const scale = ir.width / gb91.depthPix.width;
+    if (!(scale > 0)) { im.style.display = "none"; return; }
+    const Araw = GB91_CSS_LIFT * breath * ((stageW || 390) / 390) / scale;   // 來源像素
+    const A = Math.round(Araw * 4) / 4;
+    const key = "d" + A.toFixed(2);
+    if (im.dataset.k === key) return;
+    im.dataset.k = key;
+    const pix = gb91.depthPix, mp = gb91.maskPix.data;
+    const NW = pix.width, NH = pix.height;
+    if (!gb91.depthFieldBox) gb91.depthFieldBox = gb91AlphaBox(mp, NW, NH);
+    const alphaAt = (x, y) => mp[(y * NW + x) * 4 + 3] > 20;
+    const d = gb91DispField(alphaAt, NW, NH, gb91.depthFieldBox, A, { head: 0.3, hx0: 0.22, hx1: 0.40, tail: 0.5, tx0: 0.88, tx1: 0.99 });
+    if (!gb91.depthOut) gb91.depthOut = new Uint8ClampedArray(pix.data.length);
+    gb91ForwardWarp(pix.data, NW, NH, d, gb91.depthFieldBox, gb91.depthOut);
+    // 只保留貓位置附近（連向上移出嚟嘅範圍），其餘透明
+    const bx = gb91.depthFieldBox;
+    const out = gb91.depthOut;
+    const rgba = new Uint8ClampedArray(out.length);
+    const px0 = Math.max(0, bx.x0 - 4), px1 = Math.min(NW - 1, bx.x1 + 4);
+    const py0 = Math.max(0, bx.y0 - 14), py1 = Math.min(NH - 1, bx.y1 + 4);
+    for (let y = py0; y <= py1; y++) {
+      const a = (y * NW + px0) * 4, bidx = (y * NW + px1) * 4 + 4;
+      rgba.set(out.subarray(a, bidx), a);
+      for (let x = px0; x <= px1; x++) rgba[(y * NW + x) * 4 + 3] = 255;
+    }
+    if (!gb91.depthTmp) gb91.depthTmp = document.createElement("canvas");
+    const tmp = gb91.depthTmp; tmp.width = NW; tmp.height = NH;
+    tmp.getContext("2d").putImageData(new ImageData(rgba, NW, NH), 0, 0);
+    const seq = (gb91.depthSeq = (gb91.depthSeq || 0) + 1);
+    tmp.toBlob((blob) => {
+      if (!blob || seq !== gb91.depthSeq) return;
+      const url = URL.createObjectURL(blob);
+      const prev = im.dataset.url;
+      im.onload = () => { if (prev) URL.revokeObjectURL(prev); };
+      im.src = url;
+      im.dataset.url = url;
+    }, "image/png");
+    im.dataset.liftSrc = A.toFixed(3);
+  }
+  // ---------- 疊層貓（主頁其他組合）同自訂預覽 ----------
+  function gb91Sprite(src, cb) {
+    let e = gb91.sprites[src];
+    if (e) { if (e.ready) cb(e); else e.cbs.push(cb); return; }
+    e = gb91.sprites[src] = { ready: false, cbs: [cb] };
+    gb91LoadImage(src, (im) => {
+      const px = gb91Pixels(im);
+      e.img = im; e.pix = px; e.box = gb91AlphaBox(px.data, px.width, px.height);
+      e.W = px.width; e.H = px.height; e.out = new Uint8ClampedArray(px.data.length);
+      e.tmp = document.createElement("canvas"); e.tmp.width = e.W; e.tmp.height = e.H;
+      e.ready = true; e.cbs.forEach((f) => f(e)); e.cbs = [];
+    });
+  }
+  function gb91DrawSprite(cv, e, A, hideEls) {
+    const dpr = window.devicePixelRatio || 1;
+    const r = cv.getBoundingClientRect();
+    const cw = Math.max(1, Math.round(r.width * dpr)), ch = Math.max(1, Math.round(r.height * dpr));
+    if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; cv.dataset.k = ""; }
+    const key = "s" + A.toFixed(3) + "_" + e.img.src + "_" + cw;
+    if (cv.dataset.k === key) return;
+    cv.dataset.k = key;
+    const W = e.W, H = e.H, data = e.pix.data;
+    const alphaAt = (x, y) => data[(y * W + x) * 4 + 3] > 20;
+    const d = gb91DispField(alphaAt, W, H, e.box, A, { head: 0.3, hx0: 0.22, hx1: 0.40, tail: 0.5, tx0: 0.88, tx1: 0.99 });
+    gb91ForwardWarp(data, W, H, d, e.box, e.out);
+    e.tmp.getContext("2d").putImageData(new ImageData(e.out, W, H), 0, 0);
+    const ctx = cv.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, cw, ch);
+    ctx.drawImage(e.tmp, 0, 0, cw, ch);
+    cv.dataset.liftSrc = A.toFixed(3);
+  }
+  function gb91RenderOverlay(breath, stageW) {
+    const stage = document.getElementById("cabinStage");
+    const wrap = document.getElementById("cclHome");
+    if (!stage || !wrap) return;
+    const box = wrap.querySelector(".ccl-cat-box");
+    if (!box) return;
+    const cv = gb91MakeCanvas(box, "gb91-cat-breath");
+    cv.style.left = "0"; cv.style.top = "0"; cv.style.width = "100%"; cv.style.height = "100%";
+    const depthOn = stage.classList.contains("cabin-depth-gb89");
+    const img = box.querySelector(".ccl-cat-img.active") || box.querySelector(".ccl-cat-img");
+    const src = img && img.getAttribute("src");
+    if (depthOn || !src) {
+      cv.style.display = "none";
+      box.querySelectorAll(".ccl-cat-img").forEach((el) => { if (el.dataset.gb91hid) { el.style.visibility = ""; delete el.dataset.gb91hid; } });
+      return;
+    }
+    gb91Sprite(src, (e) => {
+      const r = box.getBoundingClientRect();
+      if (!r.width) return;
+      const A = GB91_CSS_LIFT * breath * (stageW / 390) / (r.width / e.W);
+      cv.style.display = "block";
+      gb91DrawSprite(cv, e, A);
+      box.querySelectorAll(".ccl-cat-img").forEach((el) => { el.style.visibility = "hidden"; el.dataset.gb91hid = "1"; });
+    });
+  }
+  function gb91RenderPreview(breath) {
+    const wrap = document.getElementById("cclPreview");
+    if (!wrap) return;
+    const img = wrap.querySelector(":scope > img.ccl-cat");
+    if (!img) return;
+    const cv = gb91MakeCanvas(wrap, "gb91-preview-breath");
+    const src = img.getAttribute("src");
+    if (!src) { cv.style.display = "none"; return; }
+    const sync = () => {
+      cv.style.left = img.style.left; cv.style.top = img.style.top; cv.style.width = img.style.width;
+      cv.style.height = img.getBoundingClientRect().height + "px";
+      cv.style.transform = img.style.transform || "translate(-50%, -94.5%)";
+      cv.style.zIndex = getComputedStyle(img).zIndex === "auto" ? "3" : getComputedStyle(img).zIndex;
+    };
+    gb91Sprite(src, (e) => {
+      sync();
+      const r = img.getBoundingClientRect();
+      if (!r.width) { cv.style.display = "none"; return; }
+      const stageEl = wrap.parentElement;
+      const sw = stageEl ? stageEl.getBoundingClientRect().width : 390;
+      const A = GB91_CSS_LIFT * breath * ((sw || 390) / 390) / (r.width / e.W);
+      cv.style.display = "block";
+      gb91DrawSprite(cv, e, A);
+      img.style.visibility = "hidden"; img.dataset.gb91hid = "1";
+    });
+  }
+  function gb91Tick(now) {
+    const stage = document.getElementById("cabinStage");
+    const stageW = stage ? stage.getBoundingClientRect().width : 390;
+    const breath = gb91BreathAmount(now || performance.now());
+    gb91RenderDepth(breath, stageW || 390);
+    gb91RenderOverlay(breath, stageW || 390);
+    gb91RenderPreview(breath);
+    gb91.raf = requestAnimationFrame(gb91Tick);
+  }
+  gb91.raf = requestAnimationFrame(gb91Tick);
+  window.__gb91 = gb91;
+
+  (function initSupportToggleGb93() {
+    var btn = document.getElementById("supportToggle");
+    var panel = document.getElementById("supportPanel");
+    if (!btn || !panel) return;
+    btn.addEventListener("click", function() {
+      var open = btn.getAttribute("aria-expanded") === "true";
+      btn.setAttribute("aria-expanded", open ? "false" : "true");
+      if (open) panel.setAttribute("hidden", "");
+      else panel.removeAttribute("hidden");
+    });
+  })();
+  window.__gb93SetWeather = function(desc) {
+    var cur = lastWeatherSnap || { place: "深水埗", temp: "24°", icon: "⛅", desc: "多雲" };
+    applyWeather(Object.assign({}, cur, { desc: desc }));
+  };
+  window.__gb93GetAnchors = function() {
+    var p = document.querySelector("#cclHome .ccl-person");
+    var c = document.querySelector("#cclHome .ccl-cat-box");
+    return {
+      person: p ? { left: p.style.left, top: p.style.top, width: p.style.width, src: p.getAttribute("src") } : null,
+      cat: c ? { left: c.style.left, top: c.style.top, width: c.style.width } : null,
+      vidKey: gb93CurrentVidKey,
+    };
+  };
+
 })();

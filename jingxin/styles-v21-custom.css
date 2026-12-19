@@ -698,3 +698,230 @@ body.jingxin-open #langsw{
 #jingxinHost .cabin-stage.cabin-depth-gb89 #wxBtn{
   right:24px!important;
 }
+
+/* GB weather top-left: 用戶確認天氣、地區、溫度擺左上角 */
+#jingxinHost #wxBtn{
+  left:12px!important;
+  right:auto!important;
+  top:8px!important;
+}
+
+/* GB92：有雨／雷暴時，其他組合用用戶畀嘅冇人物底圖（同一張日式座椅、兩邊窗簾），構圖同預設深度模式一樣，但唔隱藏人物同貓疊層 */
+#jingxinHost .cabin-stage.cabin-room-gb92 .cabin-scene{
+  object-fit:cover!important;
+  object-position:center bottom!important;
+}
+#jingxinHost .cabin-stage.cabin-room-gb92 .cabin-rain-window-gb88{ opacity:0!important; }
+#jingxinHost .cabin-stage.cabin-room-gb92 .cabin-plaque-logo-v18{
+  opacity:1!important;
+  top:39.96%!important;
+  left:15.48%!important;
+  width:16.76%!important;
+}
+#jingxinHost .cabin-stage.cabin-room-gb92 .cabin-period-veil,
+#jingxinHost .cabin-stage.cabin-room-gb92 .cabin-fx{ opacity:0!important; }
+#jingxinHost #page-home:has(#cabinStage.cabin-room-gb92) #homeMoodBlock{ margin-top:0!important; }
+#jingxinHost #page-home:has(#cabinStage.cabin-room-gb92) #homeMoodBlock::after{
+  content:"";
+  position:absolute;
+  left:-12px;
+  top:-2.078125px;
+  width:390px;
+  height:32px;
+  background:url("assets/cabin/v4/cabin-depth-gb89-extend-curtain-full-gb89.png") left top / 390px 32px no-repeat;
+  z-index:8;
+  pointer-events:none;
+}
+
+/* GB92 晴天：天氣標籤「晴朗」時全部組合用用戶畀嘅晴天冇人物底圖；底部延伸條改用晴天底圖鏡像，顏色同晴天地板一致 */
+#jingxinHost #page-home:has(#cabinStage.cabin-sunny-gb92) #homeMoodBlock::after{
+  background-image:url("assets/cabin/v4/cabin-sunny-extend-gb92.png");
+}
+
+
+/* ===== GB93：空小屋天氣片循環底圖（只本地） ===== */
+#jingxinHost .cabin-stage.cabin-video-gb93{
+  aspect-ratio:4 / 3 !important;
+  width:100% !important;
+  height:auto !important;
+  max-height:none !important;
+  min-height:0 !important;
+  flex:0 0 auto !important;
+  background:#b57033 !important;
+  overflow:hidden !important;
+}
+#jingxinHost .cabin-stage.cabin-video-gb93 .cabin-bg-video,
+#jingxinHost .cabin-stage.cabin-video-gb93 .cabin-bg-still{
+  position:absolute !important;
+  inset:0 !important;
+  width:100% !important;
+  height:100% !important;
+  object-fit:fill !important;
+  object-position:center center !important;
+  pointer-events:none !important;
+  z-index:0 !important;
+  border:0 !important;
+  display:block !important;
+}
+#jingxinHost .cabin-stage.cabin-video-gb93 .cabin-bg-still[hidden],
+#jingxinHost .cabin-stage.cabin-video-gb93 .cabin-bg-video[hidden]{
+  display:none !important;
+}
+#jingxinHost .cabin-stage.cabin-video-gb93 #cabinScene{
+  display:none !important;
+}
+#jingxinHost .cabin-stage.cabin-video-gb93 .cabin-custom-layers,
+#jingxinHost .cabin-stage.cabin-video-gb93 .cabin-plaque-logo-v18,
+#jingxinHost .cabin-stage.cabin-video-gb93 #wxBtn,
+#jingxinHost .cabin-stage.cabin-video-gb93 #catHotspot,
+#jingxinHost .cabin-stage.cabin-video-gb93 .lantern-badge{
+  z-index:2;
+}
+#jingxinHost .cabin-stage.cabin-video-gb93 .cabin-plaque-logo-v18{
+  opacity:1 !important;
+  left:18.90% !important;
+  top:32.40% !important;
+  width:13.20% !important;
+  max-width:13.20% !important;
+  transform:translate(-50%,-50%) !important;
+  filter:none !important;
+}
+#jingxinHost .cabin-stage.cabin-video-gb93 .cabin-rain-window-gb88,
+#jingxinHost .cabin-stage.cabin-video-gb93 .cabin-period-veil,
+#jingxinHost .cabin-stage.cabin-video-gb93 .cabin-fx{
+  opacity:0 !important;
+  visibility:hidden !important;
+  pointer-events:none !important;
+}
+#jingxinHost .cabin-stage.cabin-video-gb93 .ccl-zaisu-gb89{
+  display:none !important;
+}
+#jingxinHost .cabin-stage.cabin-video-gb93 #cclHome .ccl-char-shadow{
+  display:block !important;
+  opacity:0.55 !important;
+  background:radial-gradient(ellipse at center, rgba(60,35,15,.42) 0%, rgba(60,35,15,.16) 55%, rgba(60,35,15,0) 78%) !important;
+  filter:blur(2px);
+  height:3.8% !important;
+  width:18% !important;
+  z-index:1 !important;
+}
+#jingxinHost .cabin-stage.cabin-video-gb93 #cclHome .ccl-cat-shadow{
+  display:block !important;
+  opacity:0.5 !important;
+  background:radial-gradient(ellipse at center, rgba(60,35,15,.40) 0%, rgba(60,35,15,.14) 55%, rgba(60,35,15,0) 78%) !important;
+  filter:blur(1.5px);
+  z-index:1 !important;
+}
+#jingxinHost .cabin-stage.cabin-video-gb93 #cclHome .ccl-person,
+#jingxinHost .cabin-stage.cabin-video-gb93 #cclHome .ccl-cat-box{
+  opacity:1 !important;
+  visibility:visible !important;
+}
+#jingxinHost #page-home:has(#cabinStage.cabin-video-gb93) #homeMoodBlock{
+  margin-top:0 !important;
+  position:relative;
+}
+#jingxinHost #page-home:has(#cabinStage.cabin-video-gb93) #homeMoodBlock::after{
+  content:"" !important;
+  position:absolute !important;
+  left:-12px !important;
+  top:-40px !important;
+  width:390px !important;
+  height:40px !important;
+  background:url("assets/cabin/v4/weather-videos/sunny-extend.jpg") left top / 390px 40px no-repeat !important;
+  z-index:0 !important;
+  pointer-events:none !important;
+}
+#jingxinHost #page-home:has(#cabinStage.cabin-video-gb93.wx-vid-cloudy) #homeMoodBlock::after{
+  background-image:url("assets/cabin/v4/weather-videos/cloudy-extend.jpg") !important;
+}
+#jingxinHost #page-home:has(#cabinStage.cabin-video-gb93.wx-vid-overcast) #homeMoodBlock::after{
+  background-image:url("assets/cabin/v4/weather-videos/overcast-extend.jpg") !important;
+}
+#jingxinHost #page-home:has(#cabinStage.cabin-video-gb93.wx-vid-fog) #homeMoodBlock::after{
+  background-image:url("assets/cabin/v4/weather-videos/fog-extend.jpg") !important;
+}
+#jingxinHost #page-home:has(#cabinStage.cabin-video-gb93.wx-vid-snow) #homeMoodBlock::after{
+  background-image:url("assets/cabin/v4/weather-videos/snow-extend.jpg") !important;
+}
+#jingxinHost #page-home:has(#cabinStage.cabin-video-gb93.wx-vid-rain) #homeMoodBlock::after,
+#jingxinHost #page-home:has(#cabinStage.cabin-video-gb93.wx-vid-thunder) #homeMoodBlock::after{
+  background-image:url("assets/cabin/v4/weather-videos/rain-extend.jpg") !important;
+}
+#jingxinHost .cabin-stage.cabin-video-gb93 #wxBtn,
+#jingxinHost .cabin-wx{
+  left:10px !important;
+  right:auto !important;
+  top:10px !important;
+  z-index:5 !important;
+}
+#jingxinHost .support-toggle-gb93{
+  width:100%;
+  border:0;
+  background:transparent;
+  text-align:left;
+  font:inherit;
+  font-weight:700;
+  color:#5a4030;
+  padding:4px 0;
+  cursor:pointer;
+}
+#jingxinHost .support-toggle-gb93::after{ content:" ▾"; opacity:.7; }
+#jingxinHost .support-toggle-gb93[aria-expanded="true"]::after{ content:" ▴"; }
+#jingxinHost .support-panel-gb93{ margin-top:8px; }
+
+#jingxinHost .cabin-stage.cabin-video-gb93 #wxBtn{
+  left:10px !important;
+  right:auto !important;
+  top:10px !important;
+}
+#jingxinHost .cabin-stage.cabin-video-gb93.cabin-room-gb92 .cabin-plaque-logo-v18{
+  left:18.90% !important;
+  top:32.40% !important;
+  width:13.20% !important;
+  max-width:13.20% !important;
+}
+
+/* ===== GB93 review2：木牌標誌置中並放大到木牌內；拎走底部鋸齒延伸條，露出天氣片本身底部 ===== */
+#jingxinHost .cabin-stage.cabin-video-gb93 .cabin-plaque-logo-v18,
+#jingxinHost .cabin-stage.cabin-video-gb93.cabin-room-gb92 .cabin-plaque-logo-v18{
+  left:15.73% !important;
+  top:40.00% !important;
+  width:15.60% !important;
+  max-width:15.60% !important;
+}
+#jingxinHost #page-home:has(#cabinStage.cabin-video-gb93) #homeMoodBlock::after{
+  content:none !important;
+  display:none !important;
+}
+
+/* ===== GB93 review3：補返小屋底部向下延續到「今日嘅心情係…？」兩旁（同舊版已接受構圖一樣）=====
+   用每段天氣片自己底部 32px 向上鏡像，只喺心情卡圓角兩旁露出（沿用舊版側邊透明遮罩），唔再用鋸齒延伸條；疊喺卡上面但唔遮字，唔影響撳掣 */
+#jingxinHost #page-home:has(#cabinStage.cabin-video-gb93) #homeMoodBlock::after{
+  content:"" !important;
+  display:block !important;
+  position:absolute !important;
+  left:-12px !important;
+  top:-2.078125px !important;
+  width:390px !important;
+  height:32px !important;
+  background:url("assets/cabin/v4/weather-videos/sunny-extend-sides-gb93r3.png") left top / 390px 32px no-repeat !important;
+  z-index:8 !important;
+  pointer-events:none !important;
+}
+#jingxinHost #page-home:has(#cabinStage.cabin-video-gb93.wx-vid-cloudy) #homeMoodBlock::after{
+  background-image:url("assets/cabin/v4/weather-videos/cloudy-extend-sides-gb93r3.png") !important;
+}
+#jingxinHost #page-home:has(#cabinStage.cabin-video-gb93.wx-vid-overcast) #homeMoodBlock::after{
+  background-image:url("assets/cabin/v4/weather-videos/overcast-extend-sides-gb93r3.png") !important;
+}
+#jingxinHost #page-home:has(#cabinStage.cabin-video-gb93.wx-vid-fog) #homeMoodBlock::after{
+  background-image:url("assets/cabin/v4/weather-videos/fog-extend-sides-gb93r3.png") !important;
+}
+#jingxinHost #page-home:has(#cabinStage.cabin-video-gb93.wx-vid-snow) #homeMoodBlock::after{
+  background-image:url("assets/cabin/v4/weather-videos/snow-extend-sides-gb93r3.png") !important;
+}
+#jingxinHost #page-home:has(#cabinStage.cabin-video-gb93.wx-vid-rain) #homeMoodBlock::after,
+#jingxinHost #page-home:has(#cabinStage.cabin-video-gb93.wx-vid-thunder) #homeMoodBlock::after{
+  background-image:url("assets/cabin/v4/weather-videos/rain-extend-sides-gb93r3.png") !important;
+}

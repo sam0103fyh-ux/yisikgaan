@@ -782,12 +782,15 @@ body.jingxin-open #langsw{display:none}
       <button type="button" class="jx-close-global" id="jingxinCloseGlobal" aria-label="返首頁">←</button>
       <div class="page" id="page-home">
         <div class="home-scroll">
-        <div class="cabin-stage" id="cabinStage" data-period="midday">
+        <div class="cabin-stage cabin-video-gb93" id="cabinStage" data-period="midday">
           <!-- 返回掣喺小屋外，唔遮原圖 12:48 -->
           <!-- 固定背景：cabin-raw 純裁 y=155:668 → cabin-scene.png，像素唔改 -->
-          <img class="cabin-scene" id="cabinScene" src="jingxin/assets/cabin/v4/cabin-base-no-character-no-cat.jpg" alt="靜心小屋裏面，有人同貓貓一齊坐" draggable="false">
+          <!-- GB93：六段空小屋天氣片循環底圖；人物同貓用透明疊層 -->
+          <video class="cabin-scene cabin-bg-video" id="cabinBgVideo" muted playsinline loop preload="metadata" poster="jingxin/assets/cabin/v4/weather-videos/sunny-poster.jpg" aria-hidden="true" disablepictureinpicture></video>
+          <img class="cabin-scene cabin-bg-still" id="cabinBgStill" src="jingxin/assets/cabin/v4/weather-videos/sunny-poster.jpg" alt="" draggable="false" hidden>
+          <img class="cabin-scene" id="cabinScene" src="jingxin/assets/cabin/v4/weather-videos/sunny-poster.jpg" alt="靜心小屋裏面，有人同貓貓一齊坐" draggable="false" hidden>
           <!-- GB88：天氣標籤寫有雨／雷暴時，窗外轉做陰雨景（只蓋窗玻璃，室內、人物、貓唔變） -->
-          <img class="cabin-rain-window-gb88" id="cabinRainWindow" src="jingxin/assets/cabin/v4/window-rain-overcast-gb88.png" alt="" aria-hidden="true" draggable="false">
+          <img class="cabin-rain-window-gb88" id="cabinRainWindow" hidden src="jingxin/assets/cabin/v4/window-rain-overcast-gb88.png" alt="" aria-hidden="true" draggable="false">
           <!-- v22 自訂疊層：補丁蓋走原人物同貓（cabin-full 原檔唔改）＋新人物／貓 -->
           <div class="cabin-custom-layers" id="cclHome" aria-hidden="true"><span class="ccl-shadow ccl-char-shadow"></span><img class="ccl-zaisu-gb89" id="cclZaisuGb89" src="jingxin/assets/cabin/v4/zaisu-gb89.png" alt="" aria-hidden="true" draggable="false" hidden><img class="ccl-person" alt="" draggable="false"><span class="ccl-shadow ccl-cat-shadow"></span><div class="ccl-cat-box"><img class="ccl-cat-img ccl-cat-a" alt="" draggable="false"><img class="ccl-cat-img ccl-cat-b" alt="" draggable="false"><span class="ccl-cat-zzz" aria-hidden="true">Zzz</span><span class="ccl-cat-heart" aria-hidden="true">♡</span></div></div>
           <!-- 時段透明色疊層（唔換底圖） -->
@@ -887,6 +890,21 @@ body.jingxin-open #langsw{display:none}
           </div>
           <p class="hint soft-hint" id="moodSavedHint"></p>
         </div>
+
+        <div class="card home-support-gb93" id="supportBlock">
+          <button type="button" class="support-toggle-gb93" id="supportToggle" aria-expanded="false" aria-controls="supportPanel">需要人陪下？</button>
+          <div class="support-panel-gb93" id="supportPanel" hidden>
+            <p class="soft-hint">如果想傾吓，呢度有電話。撳掣就可以打出。</p>
+            <div class="tabs" role="tablist">
+              <button type="button" class="on" data-tab="hk">香港</button>
+              <button type="button" data-tab="th">泰國</button>
+              <button type="button" data-tab="jp">日本</button>
+            </div>
+            <div class="support-pane on" id="tab-hk"></div>
+            <div class="support-pane" id="tab-th"></div>
+            <div class="support-pane" id="tab-jp"></div>
+          </div>
+        </div>
       </div>
 
       <div class="page hidden" id="page-record">
@@ -923,18 +941,6 @@ body.jingxin-open #langsw{display:none}
         <div class="card">
           <h2>近日紀錄</h2>
           <div id="entryList" class="empty">暫時未有紀錄</div>
-        </div>
-        <div class="card" id="supportBlock">
-          <h2>支援資源</h2>
-          <p class="soft-hint">如果想傾吓，呢度有電話。撳掣就可以打出。</p>
-          <div class="tabs" role="tablist">
-            <button type="button" class="on" data-tab="hk">香港</button>
-            <button type="button" data-tab="th">泰國</button>
-            <button type="button" data-tab="jp">日本</button>
-          </div>
-          <div class="support-pane on" id="tab-hk"></div>
-          <div class="support-pane" id="tab-th"></div>
-          <div class="support-pane" id="tab-jp"></div>
         </div>
       </div>
 
