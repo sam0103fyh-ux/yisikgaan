@@ -177,6 +177,103 @@ function tree(kind,v){return tex(64,80,(R,O,T)=>{const P={green:['#1f4530','#3f7
 if(kind=='palm'){for(let y=22;y<80;y++)R(y%5?'#8a6238':'#5e4024',30+Math.sin(y/22)*3,y,5,1);for(let k=0;k<7;k++){const a=k*.9+v;for(let i=0;i<26;i++){const x=32+Math.cos(a)*i*1.2,y=22+Math.sin(a)*i*.35+i*i*.025;R('#2f7a3c',x,y,3,4);R('#79b84a',x,y,2,1)}}return}
 R('#4a3024',29,52,7,28);R('#6d4a32',29,52,2,28);for(let i=0;i<150;i++){const a=rnd(i+v)*6.28,r=Math.sqrt(rnd(i*3+v)),x=32+Math.cos(a)*r*24,y=32+Math.sin(a)*r*26,l=(64-x)/64+(70-y)/70+rnd(i*7)*.5;O(P[0],x,y+2,5,4);O(P[l>1.5?2:1],x,y,3,2)}})}
 function grove(kinds,n,seed){const T=kinds.map((k,i)=>tree(k,i+1));for(let i=0;i<n;i++){const yaw=-1+rnd(i+seed)*4,d=6+rnd(i*2+seed)*22;if(d<17&&(Math.abs(yaw)<.22||Math.abs(yaw-1.57)<.22))continue;const h=2+rnd(i*5)*2.4;put(T[i%T.length],yaw,d,h*.8,h).userData.isTree=true}}
+// 活水面：參考清風寮泰國主場景條河（像素化座標、多組唔同方向同頻率嘅波、反射天色、飄雲倒影、波光）
+let liveWaterMats=[];
+const LIVE_WATER_VERT='varying vec3 vW;void main(){vW=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
+const LIVE_WATER_FRAG=`uniform float uTime,uWeather,uKind;uniform vec3 uFog;uniform vec4 uBoat[6];varying vec3 vW;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float fb(vec2 p){return n(p)*.55+n(p*2.1+3.1)*.28+n(p*4.3+7.7)*.17;}
+vec3 skyTint(vec3 c){if(uWeather>.5&&uWeather<1.5)c=mix(c,vec3(dot(c,vec3(.3,.5,.2))),.35)*vec3(.9,.92,.95);
+ if(uWeather>1.5&&uWeather<2.5)c=mix(c,vec3(dot(c,vec3(.3,.5,.2))),.5)*vec3(.7,.74,.8);
+ if(uWeather>2.5)c=c*vec3(.22,.28,.55)+vec3(.0,.01,.04);return c;}
+void main(){
+ float t=uTime;float sea=1.-uKind;
+ float dist=length(vW.xz);
+ vec2 q=floor(vW.xz*vec2(2.2,3.2))/vec2(2.2,3.2);
+ float rain=step(1.5,uWeather)*(1.-step(2.5,uWeather));
+ float night=step(2.5,uWeather);
+ float cloudw=step(.5,uWeather)*(1.-step(1.5,uWeather));
+ float w=0.;
+ w+=sin(q.y*1.15+q.x*.22+t*1.25)*.9;
+ w+=sin(q.y*2.1-q.x*.55-t*1.7)*.55;
+ w+=sin(q.x*.85+q.y*.35+t*.8)*.45*sea;
+ w+=sin(q.x*1.9+q.y*1.3-t*2.2)*.28;
+ w+=(fb(q*.45+vec2(t*.22,t*.05))-.5)*1.2;
+ float rip=0.;
+ if(rain>.5){for(int i=0;i<3;i++){float fi=float(i);vec2 cell=floor(q*.5+fi*11.3);vec2 rc=cell+vec2(h(cell+fi),h(cell+fi+5.7));
+  float ph=fract(t*(.8+fi*.23)+h(cell+fi+2.3));float dd=length((q*.5-rc)*vec2(1.,1.3));
+  rip+=smoothstep(.08,.0,abs(dd-ph*.55))*(1.-ph);}}
+ vec3 deep=uKind>.5?vec3(.16,.36,.36):vec3(.10,.33,.50);
+ vec3 mid=uKind>.5?vec3(.27,.50,.47):vec3(.18,.47,.64);
+ vec3 lite=uKind>.5?vec3(.45,.66,.60):vec3(.36,.66,.78);
+ vec3 foam=uKind>.5?vec3(.78,.88,.80):vec3(.80,.93,.97);
+ vec3 col=deep;
+ col=mix(col,mid,smoothstep(-.9,.1,w));
+ col=mix(col,lite,smoothstep(.55,1.15,w));
+ float crest=smoothstep(1.25,1.6,w);
+ vec2 dc=floor(vec2(q.x*.55+t*.35*sea+t*.12,q.y*1.1));
+ float dash=step(.86,h(dc))*step(.5,fract(q.x*.55+t*.35*sea+t*.12))*smoothstep(.2,.9,w);
+ col=mix(col,foam,max(crest*.85,dash*.8));
+ float far=smoothstep(8.,40.,dist);
+ vec3 skyC=skyTint(uKind>.5?vec3(.72,.80,.76):vec3(.62,.80,.92));
+ col=mix(col,skyC,far*.28);
+ float cs=fb(vec2(q.x*.09+t*.03,q.y*.13+t*.006));
+ float shade=smoothstep(.5,.68,cs);
+ col*=1.-shade*(.10+.08*cloudw+.05*rain)*(1.-night*.5);
+ float cr=fb(vec2(q.x*.07-t*.025,q.y*.1)+3.3);
+ col=mix(col,skyTint(vec3(.92,.95,.95)),smoothstep(.6,.74,cr)*.22*(1.-night*.85));
+ float sp=step(.965,h(floor(q*vec2(1.3,2.))+floor(t*3.)));
+ col=mix(col,vec3(1.),sp*.75*(1.-night*.5));
+ col+=vec3(.85,.95,1.)*rip*.8;
+ col=skyTint(col);
+ float ang=atan(vW.x,-vW.z);
+ if(night>.5){
+  if(sea>.5){
+   for(int k=0;k<2;k++){float c=float(k)*1.57;float rel=ang-c;
+    float band=floor(rel*30.);float on=step(.28,h(vec2(band,float(k)*3.7)));
+    float tone=h(vec2(band,float(k)*3.7+9.));
+    vec3 lc=tone<.4?vec3(1.,.82,.45):tone<.7?vec3(.55,.85,1.):tone<.88?vec3(1.,.5,.72):vec3(.95,.95,1.);
+    float wob=sin(dist*1.7-t*2.4+band*1.3+w*1.5)*.5+.5;
+    float streak=on*smoothstep(.66,.18,abs(rel))*(.35+.65*wob)*smoothstep(9.,26.,dist);
+    float brk=step(.32,h(floor(vec2(band,q.y*1.3+t*.6))));
+    col+=lc*streak*brk*.9;}
+  }else{
+   float gold=0.;
+   gold+=smoothstep(.075,.0,abs(ang-.12));gold+=smoothstep(.06,.0,abs(ang+.28))*.8;gold+=smoothstep(.11,.0,abs(ang-1.57));
+   float wob=sin(dist*2.2-t*2.1+ang*9.+w)*.5+.5;
+   float brk=step(.3,h(floor(vec2(ang*40.,q.y*1.6+t*.5))));
+   col+=vec3(1.,.74,.3)*gold*(.3+.7*wob)*brk*.95*smoothstep(3.5,6.,dist);
+  }
+ }
+ for(int i=0;i<6;i++){vec4 bt=uBoat[i];if(bt.w<.5)continue;
+  vec2 bp=vec2(-sin(bt.x)*bt.y,-cos(bt.x)*bt.y);
+  vec2 dv=vW.xz-bp;vec2 tg=vec2(-cos(bt.x),sin(bt.x));
+  float along=dot(dv,tg)*bt.z;float side=abs(dot(dv,vec2(sin(bt.x),cos(bt.x))));
+  float wake=smoothstep(.2,1.2,along)*smoothstep(9.,2.,along)*smoothstep(.35+along*.16,along*.16,side);
+  float fm=step(.42,h(floor(q*2.)+floor(t*3.)));
+  col=mix(col,foam,wake*(.3+.4*fm));
+  float hull=smoothstep(1.6,.4,abs(along))*smoothstep(.9,.2,side);
+  col=mix(col,deep*.6,hull*.35);
+ }
+ float fg=smoothstep(34.,75.,dist);col=mix(col,uFog,fg);
+ gl_FragColor=vec4(col,1.);
+}`;function liveWaterMaterial(kind){
+ const m=new V.ShaderMaterial({uniforms:{uTime:{value:0},uWeather:{value:0},uKind:{value:kind},uFog:{value:new V.Color('#bfe3fa')},uBoat:{value:[0,1,2,3,4,5].map(()=>new V.Vector4(0,0,0,0))}},vertexShader:LIVE_WATER_VERT,fragmentShader:LIVE_WATER_FRAG});
+ liveWaterMats.push(m);return m;
+}
+function liveSea(){const m=liveWaterMaterial(0);const o=new V.Mesh(new V.CircleGeometry(60,48),m);o.rotation.x=-Math.PI/2;o.position.y=-2;o.name='liveSea';F.add(o);return o}
+function liveRiver(center){const m=liveWaterMaterial(1);const o=new V.Mesh(new V.PlaneGeometry(22,7),m);o.rotation.order='YXZ';o.rotation.y=center;o.rotation.x=-Math.PI/2;o.position.set(-Math.sin(center)*8.5,-1.94,-Math.cos(center)*8.5);o.name='liveRiver';F.add(o);return o}
+const liveBoats={hk:[],thai:[]};
+function updateLiveWater(t,w){
+ const wk={sun:0,cloud:1,rain:2,night:3}[w]??0;
+ const fog=['#bfe3fa','#b9c2cb','#7d8a99','#1a2450'][wk];
+ for(const m of liveWaterMats){m.uniforms.uTime.value=t;m.uniforms.uWeather.value=wk;m.uniforms.uFog.value.set(fog);
+  const list=liveBoats[m.uniforms.uKind.value>.5?'thai':'hk'];
+  m.uniforms.uBoat.value.forEach((v,i)=>{const b=list[i];if(b)v.set(b.a,b.d,b.dir,1);else v.set(0,0,0,0)});
+ }
+}
+
 function water(col,hi){const t=tex(256,256,R=>{R(col,0,0,256,256);for(let i=0;i<900;i++)R(hi,rnd(i)*256,rnd(i+5)*256,3+rnd(i+9)*7,1)});t.wrapS=t.wrapT=V.RepeatWrapping;t.repeat.set(8,8);const o=add(new V.CircleGeometry(60,48),t,false);o.rotation.x=-Math.PI/2;o.position.y=-2}
 const SCENE={forest(){water('#4d7a3a','#6a9a48');ring(hills('#6f93ac','#a8c4d4',150,60,1),58,34,-9);ring(hills('#3d6a55','#5f8c62',190,40,4),44,22,-7);grove(['green','dark'],230,3);
  put(tex(64,64,(R,O)=>{R('#6fc3e0',26,0,14,64);for(let i=0;i<40;i++)R('#e8fbff',27+rnd(i)*12,rnd(i+2)*64,1,4);O('#5a6a70',20,60,12,6);O('#5a6a70',46,61,11,5)}),.15,20,6,8)},
@@ -187,10 +284,49 @@ thai(){water('#7a9a4c','#a8bc60');ring(hills('#8a7fa0','#c4a8b8',185,40,5),56,32
  const chedi=tex(96,128,(R,O,T)=>{const G='#f2bc3c',D='#b9821f',L='#ffe58a';for(let i=0;i<4;i++){R(i%2?D:G,10+i*7,116-i*10,76-i*14,11);R(L,10+i*7,116-i*10,76-i*14,2)}O(G,48,78,22,18);O(L,40,72,6,9);R(D,36,56,24,8);T(G,48,8,13,50);for(let y=18;y<56;y+=7)R(D,40,y,16,2);R(L,47,0,3,12)});
  put(chedi,.12,16,7,9.3);put(chedi,-.28,24,4,5.3);
  put(tex(128,96,(R,O,T)=>{R('#f4ead8',22,56,84,38);for(let x=28;x<104;x+=15){R('#a8352c',x,66,8,28);R('#f2bc3c',x,64,8,3)}for(const[y,h]of[[30,52],[18,40],[6,28]]){T('#d9622b',64,y,h+10,26);T('#2f7a54',64,y,h,23);R('#f2bc3c',64-h-10,y+25,h*2+20,2)}R('#f2bc3c',63,0,3,10)}),1.57,16,10,7.5);grove(['palm','palm','green'],90,17)},
-hk(){water('#2f6f92','#a6dcea');ring(tex(2048,256,(R,O)=>{for(let x=0;x<2048;x++){const y=150-34*Math.max(0,Math.sin(x/90))-(x>30&&x<130?28:0);R('#52726a',x,y,1,196-y)}O('#52726a',90,112,20,22);
- for(let x=0,i=0;x<2048;i++){const w=14+rnd(i)*22,h=25+rnd(i+1)*85,c=['#7f9bb8','#a7b4c4','#5f7796','#c2a99a'][i%4];R(c,x,200-h,w,h);R('#ffffff55',x,200-h,3,h);for(let a=4;a<w-4;a+=5)for(let b=200-h+5;b<196;b+=6)R(rnd(a*b+i)>.6?'#ffe08a':'#33465f',x+a,b,2,3);x+=w+2}}),46,30,-8.6);
- const junk=tex(64,56,(R,O,T)=>{O('#6a3b24',32,48,27,7);R('#3a2016',31,6,2,40);for(const[x,y,h]of[[22,14,30],[44,8,36]]){T('#d2432f',x,y,13,h);for(let j=8;j<h;j+=7)R('#8f2a20',x-13*j/h,y+j,26*j/h,1)}}),ferry=tex(80,40,R=>{R('#2f6a4a',4,24,72,12);R('#f4efe2',10,12,60,12);R('#2f6a4a',12,9,56,3);R('#222',34,0,10,9);for(let x=14;x<66;x+=7)R('#3a5a78',x,15,4,6)});
- movers.push([put(junk,.05,14,3.6,3.1,-2.1),0,.05,14],[put(ferry,1.5,18,5,2.5,-2.1),1,1.5,18])}};
+hk(){liveSea();ring(hkSkyline(),46,30,-8.6)}}
+
+// 香港維港：由九龍望向香港島 —— 太平山、凌霄閣、中銀大廈、國際金融中心二期、會展、沿岸大廈；每 90 度重複一次，後窗同左窗都見到同一幅景
+function hkSkyline(){return tex(2048,256,(R0,O,T,g)=>{
+ const W=2048,P=512,SHORE=200;
+ const R=(col,x,y,a,b)=>{x=((Math.round(x)%W)+W)%W;a=Math.ceil(a);if(x+a<=W)R0(col,x,y,a,b);else{R0(col,x,y,W-x,b);R0(col,0,y,x+a-W,b)}};
+ const ridge=(x,base,a1,f1,a2,f2)=>base-a1*(.5+.5*Math.sin(x/W*6.283*f1+1.2))-a2*(.5+.5*Math.sin(x/W*6.283*f2+.4));
+ for(let x=0;x<W;x++){const y=ridge(x,118,26,4,10,9);R('#7f93ad',x,y,1,SHORE-y)}
+ for(let x=0;x<W;x++){const u=((x%P)+P)%P;const pk=Math.exp(-(((u-322)/50)**2));const y=ridge(x,128,18,4,7,11)-46*pk;R('#3d7048',x,y,1,SHORE-y);R('#5d8a5a',x,y,1,3);
+  if(rnd(x*1.7)>.72)R('#345c41',x,y+5+rnd(x*3.1)*30,1,2);
+  if(rnd(x*2.3)>.8)R('#6f9a62',x,y+3+rnd(x*4.1)*20,2,1)}
+ for(const cx of[322,834,1346,1858]){
+  R('#6d6258',cx-4,74,8,12);R('#8a7d6e',cx-3,74,2,12);
+  for(let j=0;j<12;j++){const hw=9+j*1.25;R('#b9a58a',cx-hw,62+j,hw*2,1)}
+  R('#d8c6a6',cx-9,62,18,2);R('#8c7a64',cx-24,73,48,3);R('#e6d6b4',cx-24,73,48,1);
+  for(let j=0;j<5;j++)R('#6a5b4c',cx-20+j*9,76,5,4);
+  R('#5a4c40',cx-1,54,2,8);
+  for(let k=0;k<9;k++){const x=cx-120+k*11,y=124-k*4.6+Math.sin(k)*.8;R('#ffe7a0',x,y,2,2)}
+ }
+ const cols=['#7f9bb8','#a7b4c4','#5f7796','#c2a99a','#8fa3b5'];
+ for(let tile=0;tile<4;tile++){const bx=tile*P;let i=tile*37;
+  for(let x=0;x<P;){const w=12+Math.floor(rnd(i)*18),hh=22+Math.floor(rnd(i+1)*46),c=cols[i%5];
+   R(c,bx+x,SHORE-hh,w,hh);R('#ffffff44',bx+x,SHORE-hh,2,hh);R('#2b3a52',bx+x,SHORE-hh,w,1);
+   for(let a=3;a<w-3;a+=4)for(let b=SHORE-hh+4;b<SHORE-3;b+=5)R(rnd(a*b+i)>.55?'#ffe08a':'#33465f',bx+x+a,b,2,2);
+   x+=w+1+Math.floor(rnd(i+2)*3);i+=3}
+  {const x=bx+118,w=40,top=62,bot=SHORE;R('#8e9fb5',x,top,w,bot-top);R('#b9c7d8',x,top,3,bot-top);R('#5d6f88',x+w-4,top,4,bot-top);
+   R('#d6e0ea',x+w/2-1,top-16,2,16);
+   g.save();g.beginPath();g.rect(x,top,w,bot-top);g.clip();g.strokeStyle='#e8eef6';g.lineWidth=1.6;
+   for(const[x1,y1,x2,y2]of[[x,bot,x+w,top],[x,top,x+w,bot],[x,bot,x+w/2,top],[x+w/2,top,x+w,bot],[x,top+40,x+w,top+40],[x,top+80,x+w,top+80]]){g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()}
+   g.restore();
+   for(let b=top+8;b<bot-4;b+=9)for(let a=5;a<w-4;a+=7)if(rnd(a*b)>.5)R('#ffe6a0',x+a,b,2,2)}
+  {const x=bx+214,w=36,top=34;R('#9fb4c9',x,top+10,w,SHORE-top-10);R('#c9d8e6',x,top+10,3,SHORE-top-10);R('#6d8299',x+w-4,top+10,4,SHORE-top-10);
+   for(let j=0;j<10;j++)R('#b3c6d8',x+4+j*1.4,top+j,w-8-j*2.8,1);
+   R('#e8f0f6',x+w/2-1,top-14,2,15);
+   for(let b=top+16;b<SHORE-3;b+=5)for(let a=5;a<w-4;a+=4)R((a+b)%3?'#d7e6f2':'#ffe6a0',x+a,b,1,3)}
+  {const x=bx+372,w=78,rh=26;R('#cfd6d8',x,SHORE-14,w,14);
+   for(let a=0;a<w;a++){const k=a/w;const y=SHORE-14-rh*Math.pow(Math.sin(Math.PI*k),.7)*(k<.5?1:.82);R('#e8ece6',a+x,y,1,SHORE-14-y);R('#f8faf4',a+x,y,1,2)}
+   for(let a=6;a<w-6;a+=8)R('#7f9fb0',x+a,SHORE-11,4,6);
+   R('#9fb3bd',x,SHORE-3,w,3)}
+  for(const[dx,dy,c]of[[70,150,'#ff5f8a'],[176,140,'#5fe0ff'],[300,156,'#ffd45f'],[470,146,'#9dff7a']]){R(c,bx+dx,dy,3,16);R('#fff8e0',bx+dx+1,dy+2,1,12)}
+ }
+ R('#4d5d6a',0,SHORE,W,3);R('#7d8c96',0,SHORE,W,1);
+})}
 
 // 窗外動態：預先建立少量像素貼圖，逐格只移動物件
 let windowFx=[],windowLast=-1;
@@ -276,14 +412,7 @@ function createWindowFx(){
   // 泰國景色原本只有草地，加入一條像素河道承載小木船
   if(kind==='thai'){
    for(const center of[0,1.57]){
-    const river=fxTex('thai-river',256,64,R=>{
-     R('#548b83',0,0,256,64);R('#719e8c',0,0,256,3);
-     for(let i=0;i<180;i++)R(i%3?'#6da397':'#91b5a0',rnd(i)*256,4+rnd(i+3)*60,3+rnd(i+7)*12,1);
-     R('#a4a16d',0,62,256,2);
-    });
-    const o=add(new V.PlaneGeometry(22,7),river,false);
-    o.rotation.order='YXZ';o.rotation.y=center;o.rotation.x=-Math.PI/2;
-    o.position.set(-Math.sin(center)*8.5,-1.94,-Math.cos(center)*8.5);
+    liveRiver(center);
    }
   }
   for(const center of[0,1.57]){
@@ -318,13 +447,57 @@ function createWindowFx(){
   for(const center of[0,1.57]){
    for(let i=0;i<2;i++){
     const o=fxSprite(i?small:ferry,center,20,i?2.3:4.4,i?1.05:2,-1.95);
+    const slot=liveBoats.hk.length;liveBoats.hk.push({a:center,d:20,dir:1});
     loop(t=>{
      const u=fxWrap(t*.035+i*.48+.22+(center?.3:0),1);
      const a=center+(i?1:-1)*(u*1.65-.825);
      const d=i?29:22;
      fxPlace(o,a,d,-1.94+Math.sin(t*1.3+i)*.045);
+     liveBoats.hk[slot]={a,d,dir:i?-1:1};
     });
    }
+  }
+  // 張保仔紅帆船：三張紅色中式帆，慢慢駛過，船身隨浪起伏
+  const junk=fxTex('junk-three-sails',84,70,(R,O,T)=>{
+   for(let y=0;y<8;y++)R(y<2?'#8a5234':'#5a3422',10-y/2,56+y,64+y,1);
+   R('#c89a62',8,56,68,2);
+   const sails=[[24,20,30],[44,8,42],[64,24,26]];
+   for(const [x,yt,hh] of sails){
+    R('#3a2418',x,yt-4,2,60-yt);
+    for(let j=0;j<hh;j++){const hw=4+11*j/hh;R(j%7===6?'#8f2a20':'#d2432f',x+1-hw*.35,yt+j,hw*1.35,1);R('#f08a6a',x+1-hw*.35,yt+j,1,1)}
+   }
+   R('#f2c14e',24,14,5,4);
+  });
+  for(const center of[0,1.57]){
+   const o=fxSprite(junk,center,34,4.6,3.8,-1.95);
+   const slot=liveBoats.hk.length;liveBoats.hk.push({a:center,d:34,dir:-1});
+   loop(t=>{
+    const u=fxWrap(t*.022+.62+(center?.45:0),1);
+    const a=center+(u-.5)*1.5;
+    fxPlace(o,a,34,-1.95+Math.sin(t*1.05)*.06);
+    o.rotation.z=Math.sin(t*.9)*.025;
+    liveBoats.hk[slot]={a,d:34,dir:-1};
+   });
+  }
+  // 中環摩天輪：海濱發光摩天輪，緩緩轉動
+  const legs=fxTex('ferris-legs',40,40,(R,O)=>{
+   for(let j=0;j<38;j++){const k=j/38;R('#d8dde6',19-14*k,j,3,1);R('#d8dde6',18+14*k,j,3,1)}
+   R('#aab2c0',4,37,32,3);R('#f4f6fa',19,0,3,3);
+  });
+  const wheel=fxTex('ferris-wheel',64,64,(R,O)=>{
+   for(let k=0;k<180;k++){const an=k/180*6.283;for(const rr of[27,28,29]){R('#f7f2ff',32+Math.cos(an)*rr,32+Math.sin(an)*rr,1.4,1.4)}}
+   for(let k=0;k<12;k++){const an=k/12*6.283;for(let r=3;r<28;r++)R('#cfd6ea',32+Math.cos(an)*r,32+Math.sin(an)*r,1.2,1.2)}
+   for(let k=0;k<12;k++){const an=k/12*6.283,x=32+Math.cos(an)*28,y=32+Math.sin(an)*28;O(['#ff6f91','#ffd45f','#5fd0ff','#9dff9a'][k%4],x,y+1,3,3);R('#ffffff',x-1,y-2,2,1)}
+   O('#fff4c8',32,32,4,4);O('#ffcf6a',32,32,2,2);
+  });
+  for(const center of[0,1.57]){
+   const a=center-.40,d=43.5;
+   const lg=fxSprite(legs,a,d,4.2,4.2,-2.0);
+   const wm=new V.MeshBasicMaterial({map:wheel,transparent:true,alphaTest:.2,side:2});TM.push(wm);
+   const wh=new V.Mesh(new V.PlaneGeometry(6.2,6.2),wm);F.add(wh);
+   wh.position.set(-Math.sin(a)*d,3.3,-Math.cos(a)*d);wh.rotation.y=a;
+   lg.position.y=-2.0;
+   loop((t,w)=>{wh.rotation.z=-t*.22;const glow=w==='night'?1.25:1;wm.color.setRGB(glow,glow,glow)});
   }
   const light=fxTex('city-light',4,4,R=>{R('#ffe4a0',0,0,4,4)});
   light.userData.soft=true;
@@ -442,11 +615,13 @@ function createWindowFx(){
   });
   for(const center of[0,1.57]){
    const o=fxSprite(boat,center,8,3.1,1.4,-1.95);
-   loop(t=>{
-    const u=fxWrap(t*.025+.35+(center?.25:0),1);
-    const a=center+(u-.5)*1.15;
-    fxPlace(o,a,8,-1.94+Math.sin(t*1.1)*.05);
-   });
+    const slot=liveBoats.thai.length;liveBoats.thai.push({a:center,d:8,dir:-1});
+    loop(t=>{
+     const u=fxWrap(t*.025+.35+(center?.25:0),1);
+     const a=center+(u-.5)*1.15;
+     fxPlace(o,a,8,-1.94+Math.sin(t*1.1)*.05);
+     liveBoats.thai[slot]={a,d:8,dir:-1};
+    });
   }
   for(const [a,d,y,w] of[[.12,15.8,1.7,7],[-.28,23.8,.4,4],[1.57,15.8,2.4,8]]){
    const o=fxSprite(glowTex,a,d,w,w,y,.2);
@@ -463,6 +638,7 @@ function animateWindowFx(ms){
  windowLast=ms;
  const t=ms/1000,w=weather();
  for(const fn of windowFx)fn(t,w);
+ updateLiveWater(t,w);
 }
 
 function disposeOldWindowScene(){
@@ -473,6 +649,8 @@ function disposeOldWindowScene(){
    if(o.geometry)geometries.add(o.geometry);
   }
  }
+ for(const o of [...F.children]){if(o.material&&liveWaterMats.includes(o.material)){F.remove(o);o.geometry.dispose()}}
+ for(const m of liveWaterMats)m.dispose();liveWaterMats=[];liveBoats.hk=[];liveBoats.thai=[];
  for(const m of TM){if(m.map&&!textures.has(m.map))m.map.dispose();m.dispose()}
  for(const g of geometries)g.dispose();
 }
