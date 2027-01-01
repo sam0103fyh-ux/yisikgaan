@@ -309,7 +309,7 @@
     while ((n = tw.nextNode())) {
       var p = n.parentNode;
       if (!p || SKIP_TAGS[p.nodeName]) continue;
-      if (p.closest && p.closest('.entry .note, [data-jx-user], #jxLangsw, #langsw')) continue;
+      if (p.closest && p.closest('.entry .note, [data-jx-user], #langsw')) continue;
       var src = sourceOf(n);
       translateString._hd = !!(p.classList && p.classList.contains('hd'));
       var next = translateString(src, lang);
@@ -338,7 +338,6 @@
     if (host) walk(host, lang);
     var card = document.getElementById('cardJingxin');
     if (card) walk(card, lang);
-    markSwitcher(lang);
     syncRoom(lang);
   }
 
@@ -347,45 +346,6 @@
     if (frame && frame.contentWindow) {
       try { frame.contentWindow.postMessage({ type: 'jingxin-lang', lang: lang }, location.origin); } catch (e) {}
     }
-  }
-
-  function setLang(l) {
-    l = norm(l);
-    if (window.__qsSetLang) window.__qsSetLang(l);
-    else {
-      try { localStorage.setItem(KEY, l); } catch (e) {}
-      window.__QS_LANG = l;
-    }
-    applyAll();
-  }
-
-  function markSwitcher(lang) {
-    document.querySelectorAll('#jxLangsw button[data-l]').forEach(function (b) {
-      b.classList.toggle('on', norm(b.getAttribute('data-l')) === lang);
-    });
-  }
-
-  function mountSwitcher() {
-    if (document.getElementById('jxLangsw')) return;
-    var app = document.querySelector('#jingxinApp .app');
-    if (!app) return;
-    var bar = document.createElement('div');
-    bar.id = 'jxLangsw';
-    bar.setAttribute('role', 'group');
-    bar.setAttribute('aria-label', '語言');
-    [['zh-Hant', '繁中'], ['en', 'EN'], ['th', 'ไทย'], ['ja', '日本語']].forEach(function (pair) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.setAttribute('data-l', pair[0]);
-      b.textContent = pair[1];
-      b.addEventListener('click', function (ev) {
-        ev.preventDefault();
-        ev.stopPropagation();
-        setLang(pair[0]);
-      });
-      bar.appendChild(b);
-    });
-    app.appendChild(bar);
   }
 
   var nativePrompt = window.prompt;
@@ -407,7 +367,6 @@
   }
 
   function boot() {
-    mountSwitcher();
     applyAll();
     var host = document.getElementById('jingxinApp');
     if (host) {

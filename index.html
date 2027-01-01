@@ -68,18 +68,9 @@ h1.brand .brandLogo{display:block;width:min(320px,calc(100vw - 32px));height:aut
 @media (orientation:landscape) and (max-height:500px){h1.brand{margin-bottom:6px}h1.brand .brandLogo{width:min(220px,calc(100vw - 32px))}}
 </style><!-- gb86-langsw-fix --><style id="gb86-langsw-fix">body:not(.inscene) #langsw{background:rgba(12,14,18,.92);padding:6px 8px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.35);}@media (orientation:portrait) and (max-width:600px){#pick{padding-top:calc(88px + env(safe-area-inset-top))!important;}#cards{padding-top:8px;}#cards .card{scroll-margin-top:calc(64px + env(safe-area-inset-top));}}body.inscene #langsw{display:none!important;}</style><style id="jx-i18n-layout">
 #jingxinHost #homeMoodBlock .home-mood-head{padding-right:108px;box-sizing:border-box}
-#jingxinHost #page-home .cabin-wx{max-width:96px;overflow:hidden}
-#jingxinHost #page-home .cabin-wx .wx-line{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
-#jxLangsw{max-width:calc(100vw - 150px)}
 
-#jxLangsw button{padding:3px 6px}
 </style>
 <style id="jx-langsw-css">
-#jxLangsw{position:absolute;z-index:30;top:calc(8px + env(safe-area-inset-top));right:auto;left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:4px;border-radius:999px;background:rgba(29,23,20,.78);box-shadow:0 4px 12px rgba(0,0,0,.18)}
-#jxLangsw button{pointer-events:auto;border:1px solid rgba(255,255,255,.35);background:transparent;color:#f6e9d8;border-radius:999px;padding:3px 8px;font:600 12px/1.2 system-ui,-apple-system,"PingFang HK","Noto Sans Thai","Noto Sans JP",sans-serif;min-height:28px;cursor:pointer}
-#jxLangsw button.on{background:#c9a66b;color:#1b1620;border-color:#c9a66b}
-@media (max-width:520px){#jxLangsw{top:calc(46px + env(safe-area-inset-top));left:10px;transform:none}}
-#jxLangsw button{white-space:nowrap}
 
 #jingxinApp .app{position:relative}
 </style>
@@ -1074,7 +1065,7 @@ body.jingxin-open #langsw{display:none}
   </div>
 </div>
 <script src="jingxin/app.js"></script>
-<script src="jingxin/i18n.js?v=donate-20270101"></script>
+<script src="jingxin/i18n.js?v=clean-cabin-20270101"></script>
 <script id="jingxin-bridge">
 (function(){
   function openJingxin(){
@@ -1162,7 +1153,7 @@ body.jingxin-open #langsw{display:none}
 <style id="jingxin-room-v3-css">
 #jingxinHost #page-home #cabinStage.cabin-video-gb93{
  width:100%!important;max-width:none!important;
- height:max(320px,min(500px,calc(var(--jx-vvh,100dvh) - 340px)))!important;
+ height:max(376px,min(538px,calc(var(--jx-vvh,100dvh) - 306px)))!important;
  min-height:0!important;max-height:none!important;aspect-ratio:auto!important;
  flex:0 0 auto!important;position:relative;overflow:hidden!important;
  background:#14100f!important;isolation:isolate;
@@ -1184,9 +1175,10 @@ body.jingxin-open #langsw{display:none}
 @media(min-width:760px){
  #jingxinHost #jingxinApp .app{width:100%!important;max-width:800px!important}
  #jingxinHost #page-home #cabinStage.cabin-video-gb93{
-  height:max(380px,min(640px,calc(var(--jx-vvh,100dvh) - 360px)))!important;
+  height:max(436px,min(696px,calc(var(--jx-vvh,100dvh) - 304px)))!important;
  }
 }
+#jingxinHost #page-home:has(#cabinStage.cabin-video-gb93) #homeMoodBlock{margin-top:8px!important}
 </style>
 <script id="jingxin-room-v3">
 (function(){
@@ -1201,7 +1193,7 @@ body.jingxin-open #langsw{display:none}
   var old=document.getElementById('jingxinRoomFrame');
   var frame=old.cloneNode(false);
   stage.classList.remove('room-panel-open');
-  if(open){var lg='zh-Hant';try{lg=(window.__qsGetLang&&window.__qsGetLang())||localStorage.getItem('yisik_lang')||'zh-Hant';}catch(e){}frame.setAttribute('src','jingxin/index.html?embed=1&v=room3d-v3&lang='+encodeURIComponent(lg));}
+  if(open){var lg='zh-Hant';try{lg=(window.__qsGetLang&&window.__qsGetLang())||localStorage.getItem('yisik_lang')||'zh-Hant';}catch(e){}frame.setAttribute('src','jingxin/index.html?embed=1&v=room3d-v4&lang='+encodeURIComponent(lg));}
   else frame.removeAttribute('src');
   old.replaceWith(frame);
  }
