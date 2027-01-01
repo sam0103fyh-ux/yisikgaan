@@ -998,35 +998,11 @@ body.jingxin-open #langsw{display:none}
           </div>
         </div>
         <div class="card card-custom-look" id="cardCustomLook">
-          <div class="custom-preview-wrap" aria-hidden="true">
-            <img class="custom-preview-cabin" id="customPreviewCabin" src="jingxin/assets/cabin/v4/cabin-base-no-character-no-cat.jpg" alt="" draggable="false">
-            <div class="cabin-custom-layers" id="cclPreview" aria-hidden="true"><span class="ccl-shadow ccl-char-shadow"></span><img class="ccl-person" alt="" draggable="false"><span class="ccl-shadow ccl-cat-shadow"></span><img class="ccl-cat" alt="" draggable="false"></div>
-            <img class="custom-preview-logo" id="customPreviewLogo" src="jingxin/assets/cabin/v4/logo-dark-brown-transparent.png" alt="清風寮 Breeze &amp; Beyond" aria-hidden="true" draggable="false">
-          </div>
           <div class="custom-look-head">
             <h2>自訂外觀 <span class="custom-look-deco" aria-hidden="true">♡</span></h2>
             <p class="soft-hint" id="customLookSub">揀你鍾意嘅人物同貓貓</p>
           </div>
-          <div class="custom-group" data-section="person">
-            <div class="custom-label"><span class="custom-label-ico" aria-hidden="true">👤</span>人物</div>
-            <div class="custom-card-grid cols-3" id="customGender"></div>
-          </div>
-          <div class="custom-group" data-section="hair">
-            <div class="custom-label"><span class="custom-label-ico" aria-hidden="true">💇</span>髮型</div>
-            <div class="custom-card-grid cols-4" id="customHair"></div>
-          </div>
-          <div class="custom-group" data-section="cat">
-            <div class="custom-label"><span class="custom-label-ico" aria-hidden="true">🐱</span>貓貓</div>
-            <div class="custom-card-grid cols-3" id="customCat"></div>
-          </div>
-          <div class="custom-group" data-section="shirt">
-            <div class="custom-label"><span class="custom-label-ico" aria-hidden="true">👕</span>衫色</div>
-            <div class="custom-card-grid cols-4" id="customShirt"></div>
-          </div>
-          <label class="setting-row custom-switch-row"><span>小屋時段跟本地時間轉</span>
-            <input type="checkbox" id="optAutoPeriod" class="custom-switch-input" checked>
-            <span class="custom-switch" aria-hidden="true"><span class="custom-switch-knob"></span></span>
-          </label>
+          <div id="roomSyncPanel"></div>
         </div>
         <div class="card">
           <h2>靜坐累積</h2>
@@ -1178,8 +1154,77 @@ body.jingxin-open #langsw{display:none}
   height:max(436px,min(820px,calc(var(--jx-vvh,100dvh) - 164px)))!important;
  }
 }
+@media(min-width:768px){
+ #jingxinHost #jingxinApp .app{width:100%!important;max-width:1120px!important}
+ #jingxinHost #page-home #cabinStage.cabin-video-gb93{
+  height:min(780px,max(660px,calc(100vh - 145px)))!important;
+ }
+}
 #jingxinHost #page-home:has(#cabinStage.cabin-video-gb93) #homeMoodBlock{margin-top:8px!important}
 </style>
+<style id="room-sync-css">
+#jingxinHost #page-me #roomSyncPanel{display:flex;flex-direction:column;gap:4px}
+#jingxinHost #page-me .rs-row{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;align-items:start;margin:6px 0}
+#jingxinHost #page-me .rs-label{font-size:15px;font-weight:700;line-height:1.25;padding-top:12px;color:#4d3525}
+#jingxinHost #page-me .rs-grid{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(0,1fr));gap:6px}
+#jingxinHost #page-me .rs-grid button{box-sizing:border-box;min-width:0;min-height:44px;margin:0;padding:5px 4px;display:flex;align-items:center;justify-content:center;gap:6px;border:1.5px solid #d7bfa0;border-radius:999px;background:#fffdf7;color:#402d21;font:500 15px/1.2 system-ui,sans-serif;cursor:pointer;touch-action:manipulation;word-break:keep-all}
+#jingxinHost #page-me .rs-grid button[aria-pressed=true]{background:#593d2c;color:#fff9ed;border-color:#3c281c;box-shadow:0 0 0 1px #8d6749 inset;font-weight:700}
+#jingxinHost #page-me .rs-dot{width:17px;height:17px;border-radius:50%;flex:none;border:1px solid rgba(70,45,30,.4);box-sizing:border-box;background-size:cover}
+#jingxinHost #page-me .rs-ico{font-size:20px;line-height:1}
+@media(max-width:380px){#jingxinHost #page-me .rs-row{grid-template-columns:52px minmax(0,1fr)}#jingxinHost #page-me .rs-grid button{font-size:14px;padding:5px 2px}}
+</style>
+<script id="room-sync-js">
+(function(){
+ var KEY='jingxin-room3d-v2';
+ var panel=document.getElementById('roomSyncPanel');
+ if(!panel)return;
+ var GROUPS=[
+  ['gender','造型',[['girl','女仔'],['boy','男仔'],['neutral','中性']],3],
+  ['hair','髮型',[['long','長髮'],['short','短髮'],['bun','丸子頭'],['braid','辮'],['twintail','孖辮'],['slick','後梳'],['undercut','剷邊'],['bald','光頭']],4],
+  ['shirt','衫色',[['beige','米色'],['pink','粉紅'],['blue','藍色'],['green','綠色']],4],
+  ['cat','貓貓',[['orange','橙貓'],['white','白貓'],['black','黑貓'],['tabby','虎斑'],['siamese','暹羅'],['maine-coon','緬因']],3],
+  ['sky','天氣',[['auto','跟香港實時'],['sun','晴天'],['cloud','陰天'],['rain','落雨'],['night','夜晚']],3]
+ ];
+ var DEF={gender:'girl',hair:'long',shirt:'pink',cat:'orange',sky:'auto'};
+ var DOT={shirt:{beige:'#e3cfa6',pink:'#ee8fa6',blue:'#6f9be0',green:'#78ad72'},cat:{orange:'#f29a3a',white:'#f7f3ec',black:'#3b3440',tabby:'linear-gradient(135deg,#9c8a74 45%,#54463a 46%,#54463a 58%,#9c8a74 59%)',siamese:'radial-gradient(circle,#6a4a3c 0 28%,#ecdcc0 34%)','maine-coon':'#8a5a3c'}};
+ var ICON={auto:'🔄',sun:'☀️',cloud:'☁️',rain:'🌧️',night:'🌙'};
+ function read(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}}
+ function val(st,k){var v=st[k];return v==null?DEF[k]:String(v)}
+ var buttons=[];
+ GROUPS.forEach(function(gp){
+  var row=document.createElement('div');row.className='rs-row';
+  var lab=document.createElement('div');lab.className='rs-label';lab.textContent=gp[1];
+  var grid=document.createElement('div');grid.className='rs-grid';grid.style.setProperty('--cols',gp[3]);grid.setAttribute('role','group');grid.setAttribute('aria-label',gp[1]);
+  gp[2].forEach(function(o){
+   var b=document.createElement('button');b.type='button';b.dataset.key=gp[0];b.dataset.val=o[0];
+   var c=DOT[gp[0]]&&DOT[gp[0]][o[0]];
+   if(c){var d=document.createElement('span');d.className='rs-dot';d.style.background=c;d.setAttribute('aria-hidden','true');b.appendChild(d)}
+   if(gp[0]==='sky'){var ic=document.createElement('span');ic.className='rs-ico';ic.textContent=ICON[o[0]];ic.setAttribute('aria-hidden','true');b.appendChild(ic)}
+   var t=document.createElement('span');t.textContent=o[1];b.appendChild(t);
+   b.addEventListener('click',function(){setVal(gp[0],o[0])});
+   grid.appendChild(b);buttons.push(b);
+  });
+  row.appendChild(lab);row.appendChild(grid);panel.appendChild(row);
+ });
+ function refresh(){var st=read();buttons.forEach(function(b){b.setAttribute('aria-pressed',String(val(st,b.dataset.key)===b.dataset.val))})}
+ function frame(){return document.getElementById('jingxinRoomFrame')}
+ function setVal(k,v){
+  var st=read();st[k]=v;
+  try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}
+  var f=frame();
+  if(f&&f.contentWindow){try{f.contentWindow.postMessage({type:'jingxin-room-set',key:k,value:v},location.origin)}catch(e){}}
+  refresh();
+ }
+ addEventListener('storage',function(e){if(!e.key||e.key===KEY)refresh()});
+ addEventListener('message',function(e){if(e.origin!==location.origin)return;if(e.data&&e.data.type==='jingxin-room-changed')refresh()});
+ var me=document.getElementById('page-me');
+ if(me)new MutationObserver(refresh).observe(me,{attributes:true,attributeFilter:['class']});
+ addEventListener('focus',refresh);
+ document.addEventListener('visibilitychange',refresh);
+ refresh();
+ window.__roomSyncRefresh=refresh;
+})();
+</script>
 <script id="jingxin-room-v3">
 (function(){
  var host=document.getElementById('jingxinHost');
