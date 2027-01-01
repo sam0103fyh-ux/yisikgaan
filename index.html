@@ -1278,4 +1278,77 @@ body.jingxin-open #langsw{display:none}
   };
 })();
 </script>
+<script id="qs-presence-config">
+window.__QS_PRESENCE = { transport: "supabase", url: "https://yjbrcnnruvrmgbwufsrc.supabase.co", key: "sb_publishable_Ue49pHt5t2DvCk5_q8OWsA_-17kjfwC" };
+</script>
+<script id="qs-presence-host">
+(function(){
+  // 設定來源（優先次序）：網址 ?presence=ws://... ＞ 本頁 window.__QS_PRESENCE ＞ presence-config.js
+  function cfg(){
+    var c = window.__QS_PRESENCE || null;
+    try{
+      var q = new URLSearchParams(location.search).get('presence');
+      if(q) c = { url: q, transport: /^wss?:/.test(q) ? 'ws' : 'supabase' };
+    }catch(e){}
+    return c && c.url ? c : null;
+  }
+  function base(){
+    var path = location.pathname || '/';
+    if(path.charAt(path.length-1) !== '/') path = path.slice(0, path.lastIndexOf('/')+1);
+    return location.origin + path;
+  }
+  var attached = new WeakSet();
+  function inject(frame, room){
+    // 靜心小屋係私人空間，唔加入多人在場
+    if(['tszshan', 'thai', 'kama'].indexOf(room) < 0) return;
+    if(frame && frame.id === 'jingxinRoomFrame') return;
+    var c = cfg();
+    if(!c || !frame) return;
+    var d;
+    try{ d = frame.contentDocument; }catch(e){ return; }
+    if(!d || !d.body || attached.has(d)) return;
+    if(d.getElementById('qs-presence-js')) { attached.add(d); return; }
+    attached.add(d);
+    var s0 = d.createElement('script');
+    s0.textContent = 'window.__QS_PRESENCE=' + JSON.stringify(c) + ';window.__QS_PRESENCE_ROOM=' + JSON.stringify(room) + ';';
+    d.body.appendChild(s0);
+    var s1 = d.createElement('script');
+    s1.id = 'qs-presence-js';
+    s1.src = base() + 'presence.js?v=3';
+    if(c.transport === 'supabase' && !(frame.contentWindow && frame.contentWindow.supabase)){
+      var lib = d.createElement('script');
+      lib.id = 'qs-supabase-js';
+      lib.src = base() + 'vendor/supabase.min.js';
+      lib.onload = function(){ d.body.appendChild(s1); };
+      lib.onerror = function(){ d.body.appendChild(s1); };
+      d.body.appendChild(lib);
+    } else {
+      d.body.appendChild(s1);
+    }
+  }
+  function hookStage(fr){
+    if(fr.__qsPresenceHooked) return;
+    fr.__qsPresenceHooked = true;
+    fr.addEventListener('load', function(){
+      var k = window.__cur;
+      if(!k) return;
+      var tries = 0;
+      (function wait(){
+        var d = null; try{ d = fr.contentDocument; }catch(e){}
+        var w = null; try{ w = fr.contentWindow; }catch(e){}
+        if(w && w.__S && w.__S.scene){ inject(fr, k); return; }
+        if(++tries < 120) setTimeout(wait, 250);
+      })();
+    });
+  }
+  new MutationObserver(function(list){
+    list.forEach(function(m){
+      m.addedNodes && m.addedNodes.forEach(function(n){
+        if(n.nodeType === 1 && n.id === 'stage') hookStage(n);
+      });
+    });
+  }).observe(document.documentElement, { childList: true, subtree: true });
+  var st = document.getElementById('stage'); if(st) hookStage(st);
+})();
+</script>
 </body></html>
