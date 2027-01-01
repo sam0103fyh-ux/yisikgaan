@@ -1230,4 +1230,207 @@ fetch('https://api.open-meteo.com/v1/forecast?latitude=22.32&longitude=114.17&cu
  addEventListener('resize',()=>{if(active&&((lastWidth>=650)!==(innerWidth>=650)))render();lastWidth=innerWidth});
 })();
 
-</script></html>
+</script><script id="room-i18n">
+(function(){
+  var KEY='yisik_lang';
+  function norm(v){
+    if(v==null||v==='')return 'zh-Hant';
+    v=String(v);
+    if(v.indexOf('zh')===0)return 'zh-Hant';
+    if(v.indexOf('en')===0)return 'en';
+    if(v.indexOf('th')===0)return 'th';
+    if(v.indexOf('ja')===0)return 'ja';
+    return 'zh-Hant';
+  }
+  function getLang(){
+    try{var s=localStorage.getItem(KEY); if(s)return norm(s);}catch(e){}
+    var q=new URLSearchParams(location.search).get('lang');
+    if(q)return norm(q);
+    return 'zh-Hant';
+  }
+  var forced=null;
+  var D={
+    '← 返小屋':['← Back to cabin','← กลับกระท่อม','← 小屋に戻る'],
+    '撳嘢互動，拖住搬位；撳地下叫佢行過去；拖空白位轉角度，滾輪或兩指拉遠拉近':['Tap things to interact, drag to move them; tap the floor to walk there; drag empty space to turn, scroll or pinch to zoom','แตะสิ่งของเพื่อโต้ตอบ ลากเพื่อย้าย แตะพื้นเพื่อให้เดินไป ลากที่ว่างเพื่อหมุน เลื่อนหรือหยิกเพื่อซูม','ものをタップしてふれあう。ドラッグで移動。床をタップするとそこへ歩く。空白をドラッグして向きを変える。スクロールかピンチで拡大縮小'],
+    '撳嘢互動，拖住搬位；撳地下叫佢行過去；拖空白位轉角度，兩指或滾輪縮放':['Tap things to interact, drag to move them; tap the floor to walk there; drag empty space to turn; pinch or scroll to zoom','แตะสิ่งของเพื่อโต้ตอบ ลากเพื่อย้าย แตะพื้นเพื่อให้เดินไป ลากที่ว่างเพื่อหมุน หยิกหรือเลื่อนเพื่อซูม','ものをタップしてふれあう。ドラッグで移動。床をタップするとそこへ歩く。空白をドラッグして向きを変える。ピンチかスクロールで拡大縮小'],
+    '操作提示':['Controls','วิธีใช้','操作のヒント'],
+    '拉近':['Zoom in','ขยาย','拡大'],
+    '拉遠':['Zoom out','ย่อ','縮小'],
+    '收起':['Close','เก็บ','閉じる'],
+    '動作':['Actions','ท่าทาง','動作'],
+    '人物同貓':['Person & cat','คนและแมว','人と猫'],
+    '裝修同窗景':['Decor & view','ตกแต่ง','模様替え'],
+    '天氣':['Weather','อากาศ','天気'],
+    '房間選項':['Room options','ตัวเลือกห้อง','部屋のオプション'],
+    '睇書':['Read','อ่านหนังสือ','読書'],
+    '望窗':['Look outside','มองออกไปนอกหน้าต่าง','窓の外を見る'],
+    '瞓覺':['Sleep','นอน','眠る'],
+    '飲茶':['Drink tea','ดื่มชา','お茶を飲む'],
+    '淋花':['Water plants','รดน้ำต้นไม้','花に水をやる'],
+    '造型':['Look','ลุค','スタイル'],
+    '女仔':['Girl','ผู้หญิง','女の子'],
+    '男仔':['Boy','ผู้ชาย','男の子'],
+    '中性':['Neutral','เป็นกลาง','中性'],
+    '髮型':['Hair','ทรงผม','髪型'],
+    '長髮':['Long','ผมยาว','ロング'],
+    '短髮':['Short','ผมสั้น','ショート'],
+    '丸子頭':['Bun','มวยผม','おだんご'],
+    '辮':['Braid','เปีย','三つ編み'],
+    '孖辮':['Twin braids','เปียสองข้าง','ツインテール'],
+    '後梳':['Slicked back','ผมเสย','オールバック'],
+    '剷邊':['Undercut','ไถข้าง','刈り上げ'],
+    '光頭':['Bald','โล้น','坊主'],
+    '衫色':['Shirt colour','สีเสื้อ','服の色'],
+    '米色':['Beige','สีเบจ','ベージュ'],
+    '粉紅':['Pink','สีชมพู','ピンク'],
+    '藍色':['Blue','สีฟ้า','ブルー'],
+    '綠色':['Green','สีเขียว','グリーン'],
+    '貓貓':['Cat','แมว','猫'],
+    '橙貓':['Orange cat','แมวส้ม','茶トラ'],
+    '白貓':['White cat','แมวขาว','白猫'],
+    '黑貓':['Black cat','แมวดำ','黒猫'],
+    '虎斑':['Tabby','ลายสลิด','キジトラ'],
+    '暹羅':['Siamese','วิเชียรมาศ','シャム'],
+    '緬因':['Maine Coon','เมนคูน','メインクーン'],
+    '牆色':['Wall colour','สีผนัง','壁の色'],
+    '奶茶':['Milk tea','ชานม','ミルクティー'],
+    '薄荷':['Mint','มิ้นต์','ミント'],
+    '藕紫':['Lotus purple','ม่วงอ่อน','藤色'],
+    '天藍':['Sky blue','ฟ้า','空色'],
+    '地板':['Floor','พื้น','床'],
+    '胡桃木':['Walnut','ไม้วอลนัท','ウォールナット'],
+    '原木':['Natural wood','ไม้ธรรมชาติ','ナチュラルウッド'],
+    '榻榻米':['Tatami','เสื่อทาทามิ','畳'],
+    '跟香港實時':['Live Hong Kong','ตามอากาศฮ่องกง','香港の実際の天気'],
+    '晴天':['Sunny','แดดออก','晴れ'],
+    '陰天':['Cloudy','มืดครึ้ม','くもり'],
+    '落雨':['Rain','ฝนตก','雨'],
+    '夜晚':['Night','กลางคืน','夜'],
+    '牆同地板':['Walls & floor','ผนังและพื้น','壁と床'],
+    '窗外景色':['Outside view','วิวนอกหน้าต่าง','窓の外の景色'],
+    '窗戶樣式':['Window style','แบบหน้าต่าง','窓のスタイル'],
+    '森林':['Forest','ป่า','森'],
+    '鎌倉大佛':['Kamakura Daibutsu','พระใหญ่คามาคุระ','鎌倉大仏'],
+    '泰國寺廟':['Thai temple','วัดไทย','タイの寺院'],
+    '香港維港':['Hong Kong harbour','อ่าวฮ่องกง','香港ビクトリアハーバー'],
+    '窗款':['Window','หน้าต่าง','窓の種類'],
+    '落地窗':['Floor-to-ceiling','หน้าต่างจรดพื้น','掃き出し窓'],
+    '有框窗':['Framed window','หน้าต่างมีกรอบ','枠のある窓'],
+    '窗位':['Window side','ตำแหน่งหน้าต่าง','窓の位置'],
+    '後牆':['Back wall','ผนังด้านหลัง','奥の壁'],
+    '左牆':['Left wall','ผนังด้านซ้าย','左の壁'],
+    '兩邊':['Both sides','ทั้งสองด้าน','両方'],
+    '大小':['Size','ขนาด','大きさ'],
+    '細':['Small','เล็ก','小'],
+    '中':['Medium','กลาง','中'],
+    '大':['Large','ใหญ่','大'],
+    '咕嚕咕嚕……':['Purr, purr…','คราง ๆ…','ゴロゴロ……'],
+    '今日辛苦晒喇':['You did well today','วันนี้เหนื่อยมาแล้ว','今日もおつかれさま'],
+    '慢慢嚟，唔使急':['Take your time, no rush','ค่อย ๆ ไม่ต้องรีบ','ゆっくりでいい、急がなくていい'],
+    '有你陪就好喇':['It is good to have you here','มีเธออยู่ด้วยก็ดีแล้ว','いっしょにいてくれてうれしい'],
+    '深呼吸一下啦':['Notice one breath','สังเกตลมหายใจสักครั้ง','ひと呼吸に気づいてみよう'],
+    '飲啖茶，一齊唞氣':['A sip of tea, and notice the breath together','จิบชา แล้วสังเกตลมหายใจด้วยกัน','お茶をひと口。いっしょに呼吸に気づこう'],
+    '起身喇':['Time to get up','ตื่นได้แล้ว','起きる時間だよ'],
+    '收音機熄咗':['Radio off','ปิดวิทยุแล้ว','ラジオを消したよ'],
+    '播緊輕音樂':['Playing soft music','กำลังเล่นเพลงเบา ๆ','静かな音楽を流しているよ'],
+    '睇返頁書先':['Let me read a page','ขออ่านหนังสือสักหน้า','少し本を読もう'],
+    '出面啲樹好舒服':['The trees outside are lovely','ต้นไม้ข้างนอกดูสบายตา','外の木が気持ちいいね'],
+    '瞓一陣……':['Resting a while…','พักสักครู่…','少し横になるね……'],
+    '熱茶好香':['The hot tea smells good','ชาอุ่นหอมดี','あたたかいお茶、いい香り'],
+    '飲飽啲啦':['Drink up','ดื่มให้ชุ่มนะ','たっぷり飲んでね'],
+    '吸氣……':['Breathe in…','หายใจเข้า…','吸って……'],
+    '停一停……':['Pause…','หยุดสักครู่…','少し止めて……'],
+    '慢慢呼氣……':['Breathe out slowly…','ค่อย ๆ หายใจออก…','ゆっくり吐いて……'],
+    '靜心小屋 · 我嘅房間':['Quiet cabin · My room','กระท่อมสงบ · ห้องของฉัน','静心の小屋 · わたしの部屋']
+  };
+  var IDX={en:0,th:1,ja:2};
+  var REV={};
+  Object.keys(D).forEach(function(zh){REV[zh]=zh;D[zh].forEach(function(v){REV[v]=zh;});});
+  function tr(zh,lang){if(lang==='zh-Hant'||!D[zh])return zh;return D[zh][IDX[lang]]||zh;}
+  function translateString(raw,lang){
+    if(raw==null)return raw;
+    var s=String(raw);
+    var trimmed=s.replace(/^\s+|\s+$/g,'');
+    if(!trimmed)return s;
+    var lead=s.match(/^\s*/)[0], tail=s.match(/\s*$/)[0];
+    var zh=REV[trimmed];
+    if(zh)return lead+tr(zh,lang)+tail;
+    var m=trimmed.match(/^已轉做：(.+)（自動儲存）$/);
+    if(m){
+      var name=REV[m[1]]?tr(REV[m[1]],lang):m[1];
+      var out=lang==='zh-Hant'?trimmed:lang==='en'?'Changed to: '+name+' (saved automatically)':lang==='th'?'เปลี่ยนเป็น: '+name+' (บันทึกอัตโนมัติ)':'変更しました：'+name+'（自動保存）';
+      return lead+out+tail;
+    }
+    m=trimmed.match(/^而家去做：(.+)$/);
+    if(m){
+      var act=REV[m[1]]?tr(REV[m[1]],lang):m[1];
+      var out2=lang==='zh-Hant'?trimmed:lang==='en'?'Now doing: '+act:lang==='th'?'กำลังทำ: '+act:'これから：'+act;
+      return lead+out2+tail;
+    }
+    // reverse translated feedback
+    m=trimmed.match(/^(?:Changed to: |เปลี่ยนเป็น: |変更しました：)(.+?)(?: \(saved automatically\)| \(บันทึกอัตโนมัติ\)|（自動保存）)$/);
+    if(m){
+      var nm=REV[m[1]]||m[1];
+      var label=REV[nm]?tr(nm,lang):nm;
+      if(lang==='zh-Hant')return lead+'已轉做：'+(REV[nm]||nm)+'（自動儲存）'+tail;
+      if(lang==='en')return lead+'Changed to: '+label+' (saved automatically)'+tail;
+      if(lang==='th')return lead+'เปลี่ยนเป็น: '+label+' (บันทึกอัตโนมัติ)'+tail;
+      return lead+'変更しました：'+label+'（自動保存）'+tail;
+    }
+    return s;
+  }
+  var textOrig=new WeakMap(), textLast=new WeakMap(), attrLast=new WeakMap();
+  function sourceOf(node){
+    var cur=node.nodeValue;
+    if(textLast.has(node)&&textLast.get(node)===cur)return textOrig.get(node);
+    textOrig.set(node,cur);
+    return cur;
+  }
+  function walk(lang){
+    var tw=document.createTreeWalker(document.documentElement,NodeFilter.SHOW_TEXT,null);
+    var n;
+    while((n=tw.nextNode())){
+      var p=n.parentNode;
+      if(!p||p.nodeName==='SCRIPT'||p.nodeName==='STYLE')continue;
+      var src=sourceOf(n);
+      var next=translateString(src,lang);
+      if(n.nodeValue!==next)n.nodeValue=next;
+      textLast.set(n,next);
+    }
+    document.querySelectorAll('[aria-label],[title],[placeholder]').forEach(function(el){
+      ['aria-label','title','placeholder'].forEach(function(a){
+        if(!el.hasAttribute(a))return;
+        var store=attrLast.get(el)||{};
+        var cur=el.getAttribute(a);
+        var src=(store[a]&&store[a].last===cur)?store[a].src:cur;
+        var next=translateString(src,lang);
+        if(cur!==next)el.setAttribute(a,next);
+        store[a]={src:src,last:next};
+        attrLast.set(el,store);
+      });
+    });
+    document.documentElement.lang=lang==='zh-Hant'?'zh-HK':lang;
+  }
+  var busy=false;
+  function apply(){
+    if(busy)return;
+    busy=true;
+    try{walk(forced||getLang());}finally{busy=false;}
+  }
+  var scheduled=false;
+  function schedule(){if(scheduled)return;scheduled=true;requestAnimationFrame(function(){scheduled=false;apply();});}
+  addEventListener('message',function(e){
+    var d=e.data||{};
+    if(d.type==='jingxin-lang'&&d.lang){forced=norm(d.lang);apply();}
+    if(d.qs==='lang'&&d.lang){forced=norm(d.lang);apply();}
+  });
+  addEventListener('storage',function(e){if(!e.key||e.key===KEY){forced=null;apply();}});
+  function boot(){
+    apply();
+    new MutationObserver(schedule).observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['aria-label','title','placeholder']});
+    try{if(parent!==window)parent.postMessage({type:'jingxin-room-need-lang'},location.origin);}catch(e){}
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',boot);else boot();
+})();
+</script>
+</html>
