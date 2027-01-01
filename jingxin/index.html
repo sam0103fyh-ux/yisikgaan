@@ -3,8 +3,8 @@
 <style>body{margin:0;background:#1d1714;color:#f6e9d8;font:15px system-ui,sans-serif;text-align:center}canvas{display:block;margin:auto;touch-action:none}#say{position:fixed;transform:translate(-50%,-100%);background:#fffaf0;color:#4a3527;border-radius:14px;padding:8px 14px;pointer-events:none}
 #bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:8px}label,a{color:#f6e9d8}select,button{background:#3a2e27;color:inherit;border:1px solid #806a55;border-radius:8px;padding:6px}
 html,body{width:100%;height:100%;overflow:hidden;margin:0}
-body{background:#14100f;--barh:116px;--toph:0px;font-size:16px}
-body:not(.embedded){--barh:116px;--toph:44px}
+body{background:#14100f;--barh:80px;--toph:0px;font-size:16px}
+body:not(.embedded){--barh:80px;--toph:44px}
 #roomIntro{position:absolute;top:0;left:0;right:0;height:44px;margin:0;padding:10px 8px;box-sizing:border-box;line-height:24px;font-size:14px;white-space:nowrap;overflow:hidden;background:#1d1714;z-index:8}
 body.embedded #roomIntro{display:none}
 body>canvas{position:absolute;left:0;top:var(--toph);margin:0;width:100%;height:calc(100% - var(--toph) - var(--barh));}
@@ -42,7 +42,7 @@ body button:focus-visible{outline:3px solid #ffdf9c;outline-offset:-3px}
 #roomFeedback:empty{display:none}
 @keyframes sheetIn{from{transform:translateY(18px);opacity:.4}to{transform:none;opacity:1}}
 @media(min-width:650px){
- body:not(.embedded){--barh:116px}
+ body:not(.embedded){--barh:80px}
  #bar{flex-wrap:nowrap}
  #bar button{flex-direction:row;gap:8px;font-size:18px}
  #bar button .icon{font-size:22px}
@@ -57,11 +57,15 @@ body button:focus-visible{outline:3px solid #ffdf9c;outline-offset:-3px}
  body:not(.embedded){--toph:64px}
  #roomIntro{height:64px;white-space:normal;padding:7px;line-height:25px}
 }
-#bar{grid-template-rows:minmax(0,1fr);gap:7px;padding:20px 8px 12px;align-items:stretch;border-top:1px solid #806a55}
-#bar button{gap:3px;padding:4px 3px;border-radius:14px;border-color:#806a55;font-size:16px;line-height:1.35;white-space:normal;overflow:visible;text-align:center;box-sizing:border-box}
-#bar button .icon{flex:none;font-size:22px;line-height:24px}
-#bar button span:not(.icon){display:block;max-width:100%;overflow-wrap:normal;line-height:1.35}
-@media(max-width:360px){#bar{gap:5px;padding-left:5px;padding-right:5px}#bar button{padding-left:1px;padding-right:1px;font-size:14px}}
+#bar{grid-template-rows:minmax(0,1fr);gap:5px;padding:7px 6px 8px;align-items:stretch;border-top:1px solid #806a55}
+#bar button{gap:2px;padding:4px 2px;border-radius:12px;border-color:#806a55;font-size:15px;line-height:1.2;white-space:nowrap;overflow:visible;text-align:center;box-sizing:border-box}
+#bar button .icon{flex:none;font-size:20px;line-height:22px}
+#bar button span:not(.icon){display:block;max-width:100%;overflow-wrap:normal;line-height:1.2}
+@media(max-width:649px){
+ #bar{grid-template-columns:minmax(0,.86fr) minmax(0,1.08fr) minmax(0,1.2fr) minmax(0,.86fr)}
+ html[lang=en] #bar button span:not(.icon){white-space:normal}
+}
+@media(max-width:360px){#bar{gap:3px;padding-left:4px;padding-right:4px}#bar button{padding-left:1px;padding-right:1px;font-size:13px}}
 @media(min-width:650px){#bar button{flex-direction:row;gap:10px;font-size:18px}}
 </style>
 <link rel="icon" href="data:,"><script>if(new URLSearchParams(location.search).get("embed")==="1")document.documentElement.classList.add("embedded");</script>
@@ -148,7 +152,7 @@ c=c/49.+g/49.*.45;c*=1.-.6*pow(distance(v,vec2(.5)),2.);gl_FragColor=vec4(c,1.);
 #include <colorspace_fragment>
 }`}),ps=new V.Scene(),pc=new V.OrthographicCamera(-1,1,1,-1,0,1);ps.add(new V.Mesh(new V.PlaneGeometry(2,2),post));
 let lastSize='';
-function size(){const embedded=document.documentElement.classList.contains('embedded');const narrow=innerWidth<650;const top=embedded?0:(narrow?64:44);const bottom=parseFloat(getComputedStyle(document.body).getPropertyValue("--barh"));const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight-top-bottom);const key=w+','+h;if(key===lastSize)return;lastSize=key;R.setSize(w,h);cam.aspect=w/h;const base=24;cam.fov=cam.aspect<1.22?2*Math.atan(Math.tan(base*Math.PI/360)*1.22/cam.aspect)*180/Math.PI:base;cam.updateProjectionMatrix();rt.setSize(w,h);post.uniforms.px.value.set(1/w,1/h)}
+function size(){const embedded=document.documentElement.classList.contains('embedded');const narrow=innerWidth<650;const top=embedded?0:(narrow?64:44);const bottom=parseFloat(getComputedStyle(document.body).getPropertyValue("--barh"));const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight-top-bottom);const key=w+','+h;if(key===lastSize)return;lastSize=key;R.setSize(w,h);cam.aspect=w/h;const base=24;cam.fov=cam.aspect<1.22?2*Math.atan(Math.tan(base*Math.PI/360)*1.22/cam.aspect)*180/Math.PI:base;if(embedded&&narrow){cam.fov=2*Math.atan(Math.tan(cam.fov*Math.PI/360)/1.06)*180/Math.PI;}cam.updateProjectionMatrix();rt.setSize(w,h);post.uniforms.px.value.set(1/w,1/h)}
 addEventListener('resize',size);size();
 const weather=()=>{const h=new Date().getHours();return st.sky!='auto'?st.sky:(h<6||h>=19)&&live!='rain'?'night':live};
 function onBed(k){return Math.abs(st.at[k][0]-st.at.bed[0])<.85&&Math.abs(st.at[k][1]-st.at.bed[1])<1.25}

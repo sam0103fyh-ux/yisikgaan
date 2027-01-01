@@ -1153,7 +1153,7 @@ body.jingxin-open #langsw{display:none}
 <style id="jingxin-room-v3-css">
 #jingxinHost #page-home #cabinStage.cabin-video-gb93{
  width:100%!important;max-width:none!important;
- height:max(376px,min(538px,calc(var(--jx-vvh,100dvh) - 306px)))!important;
+ height:max(420px,min(760px,calc(var(--jx-vvh,100dvh) - 164px)))!important;
  min-height:0!important;max-height:none!important;aspect-ratio:auto!important;
  flex:0 0 auto!important;position:relative;overflow:hidden!important;
  background:#14100f!important;isolation:isolate;
@@ -1175,7 +1175,7 @@ body.jingxin-open #langsw{display:none}
 @media(min-width:760px){
  #jingxinHost #jingxinApp .app{width:100%!important;max-width:800px!important}
  #jingxinHost #page-home #cabinStage.cabin-video-gb93{
-  height:max(436px,min(696px,calc(var(--jx-vvh,100dvh) - 304px)))!important;
+  height:max(436px,min(820px,calc(var(--jx-vvh,100dvh) - 164px)))!important;
  }
 }
 #jingxinHost #page-home:has(#cabinStage.cabin-video-gb93) #homeMoodBlock{margin-top:8px!important}
@@ -1193,7 +1193,7 @@ body.jingxin-open #langsw{display:none}
   var old=document.getElementById('jingxinRoomFrame');
   var frame=old.cloneNode(false);
   stage.classList.remove('room-panel-open');
-  if(open){var lg='zh-Hant';try{lg=(window.__qsGetLang&&window.__qsGetLang())||localStorage.getItem('yisik_lang')||'zh-Hant';}catch(e){}frame.setAttribute('src','jingxin/index.html?embed=1&v=room3d-v4&lang='+encodeURIComponent(lg));}
+  if(open){var lg='zh-Hant';try{lg=(window.__qsGetLang&&window.__qsGetLang())||localStorage.getItem('yisik_lang')||'zh-Hant';}catch(e){}frame.setAttribute('src','jingxin/index.html?embed=1&v=room3d-v5&lang='+encodeURIComponent(lg));}
   else frame.removeAttribute('src');
   old.replaceWith(frame);
  }
