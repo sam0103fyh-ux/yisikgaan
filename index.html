@@ -1238,7 +1238,7 @@ body.jingxin-open #langsw{display:none}
   var old=document.getElementById('jingxinRoomFrame');
   var frame=old.cloneNode(false);
   stage.classList.remove('room-panel-open');
-  if(open){var lg='zh-Hant';try{lg=(window.__qsGetLang&&window.__qsGetLang())||localStorage.getItem('yisik_lang')||'zh-Hant';}catch(e){}frame.setAttribute('src','jingxin/index.html?embed=1&v=room3d-v5&lang='+encodeURIComponent(lg));}
+  if(open){var lg='zh-Hant';try{lg=(window.__qsGetLang&&window.__qsGetLang())||localStorage.getItem('yisik_lang')||'zh-Hant';}catch(e){}frame.setAttribute('src','jingxin/index.html?embed=1&v=room3d-v6&lang='+encodeURIComponent(lg));}
   else frame.removeAttribute('src');
   old.replaceWith(frame);
  }
