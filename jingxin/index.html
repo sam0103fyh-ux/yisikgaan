@@ -199,7 +199,7 @@ void main(){
  float rain=step(1.5,uWeather)*(1.-step(2.5,uWeather));
  float night=step(2.5,uWeather);
  float cloudw=step(.5,uWeather)*(1.-step(1.5,uWeather));
- float flow=t*1.55;
+ float flow=t*(sea>.5?0.16:1.55); // 維港水面放慢，泰國河保持原速
  // 橫向波峰：沿 V（遠近）拉長，沿 U 推進 → 畫面睇到橫紋由左至右走
  float w=0.;
  // 水體起伏以橫向為主，避免沿岸圓弧紋主導觀感
@@ -578,7 +578,7 @@ function createWindowFx(){
    R('#eee0bd',8,5,27,8);R('#b85e48',5,3,33,3);R('#466d79',12,6,5,5);R('#466d79',22,6,5,5);
    R('#a34f43',2,13,44,4);R('#703f37',7,17,34,3);
   });
-  const boatPaths=[[ferry,5.4,2.5,21,.055,0,1],[small,2.4,1.05,26,.04,.35,-1],[small,2.1,.95,30,.035,.7,1]];
+  const boatPaths=[[ferry,5.4,2.5,21,.012,0,1],[small,2.4,1.05,26,.009,.35,-1],[small,2.1,.95,30,.008,.7,1]];
   for(let i=0;i<boatPaths.length;i++){
    const [texB,bw,bh,d0,spd,ph,dir]=boatPaths[i];
    const o=fxSprite(texB,0,d0,bw,bh,-1.95);
@@ -605,7 +605,7 @@ function createWindowFx(){
   {const o=fxSprite(junk,.55,34,4.6,3.8,-1.95);
    const slot=liveBoats.hk.length;liveBoats.hk.push({a:.55,d:34,dir:-1});
    loop(t=>{
-    const u=fxWrap(t*.03+.3,1);
+    const u=fxWrap(t*.007+.3,1);
     const a=1.4-u*1.4;
     fxPlace(o,a,34,-1.95+Math.sin(t*1.05)*.06);
     o.rotation.z=Math.sin(t*.9)*.025;
