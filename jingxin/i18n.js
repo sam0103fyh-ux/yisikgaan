@@ -83,6 +83,7 @@
     '喺三個場景坐低累積嘅分鐘會顯示喺呢度。': ['Minutes spent sitting in the three scenes appear here.', 'นาทีที่นั่งในสามฉากจะแสดงที่นี่', '三つの場面で座った時間がここに表示されます。'],
     '喺海角禪院、泰國寺、鎌倉大佛坐低之後，分鐘會累積喺呢度。': ['After sitting at Cape Monastery, the Thai Temple, or Kamakura Daibutsu, minutes gather here.', 'หลังจากนั่งที่วัดบนแหลม วัดไทย หรือพระใหญ่คามาคุระ นาทีจะสะสมที่นี่', '岬の禅院、タイ寺院、鎌倉大仏で座ると、時間がここに積み重なります。'],
     '關於呢個小屋': ['About this cabin', 'เกี่ยวกับกระท่อมนี้', 'この小屋について'],
+    '點一盞燈支持清風寮': ['Light a lamp to support Breeze & Beyond', 'จุดตะเกียงสนับสนุนชิงเฟิงเหลียว', '灯をともして清風寮を支える'],
     '靜心小屋係私人角落。你寫嘅一句只留喺呢部裝置。冇排名，冇連勝壓力，唔寫都完全冇事。': ['The quiet cabin is a private corner. A line you write stays on this device. No ranking, no streak pressure. Not writing is completely fine.', 'กระท่อมสงบเป็นมุมส่วนตัว ประโยคที่เขียนอยู่แค่ในเครื่องนี้ ไม่มีอันดับ ไม่มีแรงกดดันเรื่องต่อเนื่อง ไม่เขียนก็ไม่เป็นไร', '静心の小屋はプライベートな場所です。書いたひとことはこの端末だけに残ります。順位も連続記録のプレッシャーもありません。書かなくても大丈夫です。'],
     '主導覽': ['Main navigation', 'เมนูหลัก', 'メインメニュー'],
     '主頁': ['Home', 'หน้าหลัก', 'ホーム'],
