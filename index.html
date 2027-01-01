@@ -777,34 +777,269 @@ body.jingxin-open #langsw{display:none}
 #jingxinApp .card.quest{display:flex;align-items:center;justify-content:space-between;gap:10px}
 </style>
 <div id="jingxinHost" aria-hidden="true">
-  <iframe id="jingxinFrame" title="靜心小屋 · 我嘅房間" allow="autoplay; fullscreen" style="display:block;border:0;width:100%;height:100%;flex:1 1 auto;min-height:0;background:#1d1714"></iframe>
-</div>
+  <div id="jingxinApp">
+    <div class="app">
+      <button type="button" class="jx-close-global" id="jingxinCloseGlobal" aria-label="返首頁">←</button>
+      <div class="page" id="page-home">
+        <div class="home-scroll">
+        <div class="cabin-stage cabin-video-gb93" id="cabinStage" data-period="midday">
+          <!-- 返回掣喺小屋外，唔遮原圖 12:48 -->
+          <!-- 固定背景：cabin-raw 純裁 y=155:668 → cabin-scene.png，像素唔改 -->
+          <!-- GB93：六段空小屋天氣片循環底圖；人物同貓用透明疊層 -->
+          <video class="cabin-scene cabin-bg-video" id="cabinBgVideo" muted playsinline loop preload="metadata" poster="jingxin/assets/cabin/v4/weather-videos/sunny-poster.jpg" aria-hidden="true" disablepictureinpicture></video>
+          <img class="cabin-scene cabin-bg-still" id="cabinBgStill" src="jingxin/assets/cabin/v4/weather-videos/sunny-poster.jpg" alt="" draggable="false" hidden>
+          <img class="cabin-scene" id="cabinScene" src="jingxin/assets/cabin/v4/weather-videos/sunny-poster.jpg" alt="靜心小屋裏面，有人同貓貓一齊坐" draggable="false" hidden>
+          <!-- GB88：天氣標籤寫有雨／雷暴時，窗外轉做陰雨景（只蓋窗玻璃，室內、人物、貓唔變） -->
+          <img class="cabin-rain-window-gb88" id="cabinRainWindow" hidden src="jingxin/assets/cabin/v4/window-rain-overcast-gb88.png" alt="" aria-hidden="true" draggable="false">
+          <!-- v22 自訂疊層：補丁蓋走原人物同貓（cabin-full 原檔唔改）＋新人物／貓 -->
+          <div class="cabin-custom-layers" id="cclHome" aria-hidden="true"><span class="ccl-shadow ccl-char-shadow"></span><img class="ccl-zaisu-gb89" id="cclZaisuGb89" src="jingxin/assets/cabin/v4/zaisu-gb89.png" alt="" aria-hidden="true" draggable="false" hidden><img class="ccl-person" alt="" draggable="false"><span class="ccl-shadow ccl-cat-shadow"></span><div class="ccl-cat-box"><img class="ccl-cat-img ccl-cat-a" alt="" draggable="false"><img class="ccl-cat-img ccl-cat-b" alt="" draggable="false"><span class="ccl-cat-zzz" aria-hidden="true">Zzz</span><span class="ccl-cat-heart" aria-hidden="true">♡</span></div></div>
+          <!-- 時段透明色疊層（唔換底圖） -->
+          <div class="cabin-period-veil" id="cabinPeriodVeil" aria-hidden="true"></div>
+          <!-- 輕微環境特效：雨／霧／風／湖閃／螢火蟲 -->
+          <div class="cabin-fx" id="cabinFx" aria-hidden="true">
+            <div class="fx-rain"></div>
+            <div class="fx-fog"></div>
+            <div class="fx-wind"></div>
+            <div class="fx-lake"></div>
+            <div class="fx-fireflies"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
+          <img class="cabin-plaque-logo-v18" id="plaqueLogoV18" src="jingxin/assets/cabin/v4/logo-dark-brown-transparent.png" alt="清風寮 Breeze &amp; Beyond" aria-hidden="true" draggable="false">
+          <!-- 原圖人物／貓保留；自訂爛面唔疊 -->
+          <div class="cabin-chars" id="cabinChars" hidden aria-hidden="true">
+            <img class="cabin-person" id="cabinPerson" alt="">
+            <img class="cabin-cat" id="cabinCat" alt="">
+          </div>
+          <!-- 貓尾巴疊層＋呼吸；撳先呼嚕 -->
+          <button type="button" class="cabin-cat-hot" id="catHotspot" aria-label="錫吓隻貓"></button>
+          <!-- 用原圖貓身像素做呼吸疊層，唔改 cabin-scene，唔遮人物塊面 -->
+          <!-- 唔彈心心遮面；呼嚕只播聲 -->
+          <!-- 原圖時間／日期／天氣／標題全留；唔再疊 HTML 天氣或色塊 -->
+          <button type="button" class="cabin-wx" id="wxBtn" aria-label="天氣">
+            <span class="wx-line" id="wxLine">天氣載入中</span>
+          </button>
+          <div class="lantern-badge" id="lanternBadge">🏮 提燈已點亮</div>
+          <iframe id="jingxinRoomFrame" title="靜心小屋立體房間" allow="autoplay; fullscreen" scrolling="no"></iframe>
+        </div>
+          <section class="home-block home-mood" id="homeMoodBlock">
+          <div class="home-tools" id="homeTools">
+            <button type="button" class="jx-close jx-close-bar" id="jingxinClose" aria-label="返首頁">← 返首頁</button>
+          </div>
+            <div class="home-mood-head">
+              <h2 class="home-h">今日嘅心情係…？</h2>
+              <p class="soft-hint" id="questHint">隨時可以記低心情同一句</p>
+            </div>
+            <div class="moods moods-grid moods-home" id="moodRowHome"></div>
+            <div class="home-mood-entry" id="homeMoodEntry">
+              <input id="noteInputHome" type="text" maxlength="120" placeholder="今日一句…" aria-label="今日一句" autocomplete="off" enterkeyhint="done">
+              <button type="button" class="home-mood-save" id="btnSaveHome">儲存</button>
+            </div>
+            <p class="home-mood-confirm" id="homeMoodConfirm" role="status" aria-live="polite"></p>
+</section>
+          <section class="home-block home-noise" id="homeNoiseBlock">
+            <div class="home-noise-head">
+              <div>
+                <h2 class="home-h">白噪音</h2>
+                <p class="soft-hint">放鬆下，唔使做咩</p>
+              </div>
+              <button type="button" class="noise-timer" id="noiseTimerChip" aria-label="時長">15 分鐘 ▾</button>
+              <button type="button" class="noise-purr-mute on" id="purrMute" aria-pressed="false" aria-label="呼嚕聲已關，撳一下開返">🐱 呼嚕聲：關</button>
+            </div>
+            <div class="noise-grid noise-home" id="noiseGrid"></div>
+            <div class="noise-progress">
+              <span id="noiseElapsed">00:00</span>
+              <input type="range" id="noiseSeek" min="0" max="900" value="0" aria-label="進度">
+              <span id="noiseTotal">15:00</span>
+            </div>
+            <div class="noise-controls">
+              <button type="button" class="noise-btn" id="noiseShuffle" aria-label="隨機">🔀</button>
+              <button type="button" class="noise-btn" id="noisePrev" aria-label="上一首">⏮</button>
+              <button type="button" class="noise-btn play" id="noisePlay" aria-label="播放">▶</button>
+              <button type="button" class="noise-btn" id="noiseNext" aria-label="下一首">⏭</button>
+              <button type="button" class="noise-btn" id="noiseFav" aria-label="收藏">♡</button>
+            </div>
+            <p class="soft-hint">聲音喺本機產生，唔使上網。撳播放就得。</p>
+          </section>
+          <section class="home-block home-todo" id="homeTodoBlock">
+            <div class="card gentle-todo">
+              <div class="todo-head">
+                <span class="pill">♡ 錫自己</span>
+                <h2 class="home-h todo-title">好好錫自己</h2>
+                <span class="todo-cat" aria-hidden="true">🐱</span>
+              </div>
+              <p class="soft-hint todo-lead">今日唔使好叻，照顧好自己就好叻 ♡</p>
+              <div id="todoList"></div>
+              <button type="button" class="btn btn-ghost todo-add" id="todoAdd">＋ 加多件細細嘅事</button>
+            </div>
+          </section>
+        </div>
+      </div>
 
+      <div class="page hidden" id="page-mood">
+        <div class="topbar">
+          <div class="greet">
+            <div class="date" id="moodTopDate">—</div>
+            <h1>今日感覺點呀</h1>
+            <p class="soft">揀一個就得，唔使諗太多</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="moods moods-grid" id="moodRow"></div>
+          <div class="note-wrap"><input id="noteInput" type="text" maxlength="120" placeholder="一句就夠，寫畀自己" aria-label="今日一句"></div>
+          <div class="sheet-actions">
+            <button type="button" class="btn btn-soft" id="btnSave">儲存</button>
+            <button type="button" class="btn btn-ghost" id="btnSkip">稍後再寫</button>
+          </div>
+          <p class="hint soft-hint" id="moodSavedHint"></p>
+        </div>
+
+        <div class="card home-support-gb93" id="supportBlock">
+          <button type="button" class="support-toggle-gb93" id="supportToggle" aria-expanded="false" aria-controls="supportPanel">需要人陪下？</button>
+          <div class="support-panel-gb93" id="supportPanel" hidden>
+            <p class="soft-hint">如果想傾吓，呢度有電話。撳掣就可以打出。</p>
+            <div class="tabs" role="tablist">
+              <button type="button" class="on" data-tab="hk">香港</button>
+              <button type="button" data-tab="th">泰國</button>
+              <button type="button" data-tab="jp">日本</button>
+            </div>
+            <div class="support-pane on" id="tab-hk"></div>
+            <div class="support-pane" id="tab-th"></div>
+            <div class="support-pane" id="tab-jp"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="page hidden" id="page-record">
+        <div class="topbar">
+          <div class="greet">
+            <div class="date">私人紀錄</div>
+            <h1>靜心紀錄</h1>
+            <p class="soft">只留喺呢部機，唔會公開</p>
+          </div>
+        </div>
+        <div class="gentle" id="lowNudge">呢幾日心境有啲低落。如果想搵人傾，下面有溫柔嘅支援資源。</div>
+        <div class="summary">
+          <div class="stat"><div class="num" id="sumCount">0</div><div class="lbl">今個月記咗</div></div>
+          <div class="stat"><div class="num" id="sumMood" style="font-size:1.15rem">—</div><div class="lbl">最多出現心情</div></div>
+        </div>
+        <div class="card">
+          <div class="cal-head">
+            <button type="button" id="calPrev" aria-label="上月">‹</button>
+            <strong id="calTitle">—</strong>
+            <button type="button" id="calNext" aria-label="下月">›</button>
+          </div>
+          <div class="cal-grid" id="calGrid"></div>
+        </div>
+        <div class="card">
+          <h2>今日一句</h2>
+          <div id="todaySentence" class="empty">今日未寫一句</div>
+        </div>
+        <div class="card">
+          <h2>光之收藏</h2>
+          <p id="lanternStatus" style="font-size:1.05rem;margin:0 0 10px">仲未點亮。收集滿二十粒光，提燈會喺小屋亮起。</p>
+          <div class="orbs"><div class="bar"><div class="fill" id="orbFill2"></div></div><div class="count" id="orbCount2">0／20</div></div>
+          <div class="orb-row" id="orbRow2"></div>
+        </div>
+        <div class="card">
+          <h2>近日紀錄</h2>
+          <div id="entryList" class="empty">暫時未有紀錄</div>
+        </div>
+      </div>
+
+      <div class="page hidden" id="page-noise">
+        <div class="topbar">
+          <div class="greet">
+            <h1>白噪音</h1>
+            <p class="soft">播放器喺主頁。撳下面就可以返去播。</p>
+          </div>
+        </div>
+        <div class="card">
+          <button type="button" class="btn btn-soft" id="noiseGoHome">返主頁播白噪音</button>
+        </div>
+      </div>
+
+      <div class="page hidden" id="page-me">
+        <div class="topbar">
+          <div class="greet">
+            <h1>我自己</h1>
+            <p class="soft">自訂同靜坐累積，只你自己睇到</p>
+          </div>
+        </div>
+        <div class="card card-custom-look" id="cardCustomLook">
+          <div class="custom-preview-wrap" aria-hidden="true">
+            <img class="custom-preview-cabin" id="customPreviewCabin" src="jingxin/assets/cabin/v4/cabin-base-no-character-no-cat.jpg" alt="" draggable="false">
+            <div class="cabin-custom-layers" id="cclPreview" aria-hidden="true"><span class="ccl-shadow ccl-char-shadow"></span><img class="ccl-person" alt="" draggable="false"><span class="ccl-shadow ccl-cat-shadow"></span><img class="ccl-cat" alt="" draggable="false"></div>
+            <img class="custom-preview-logo" id="customPreviewLogo" src="jingxin/assets/cabin/v4/logo-dark-brown-transparent.png" alt="清風寮 Breeze &amp; Beyond" aria-hidden="true" draggable="false">
+          </div>
+          <div class="custom-look-head">
+            <h2>自訂外觀 <span class="custom-look-deco" aria-hidden="true">♡</span></h2>
+            <p class="soft-hint" id="customLookSub">揀你鍾意嘅人物同貓貓</p>
+          </div>
+          <div class="custom-group" data-section="person">
+            <div class="custom-label"><span class="custom-label-ico" aria-hidden="true">👤</span>人物</div>
+            <div class="custom-card-grid cols-3" id="customGender"></div>
+          </div>
+          <div class="custom-group" data-section="hair">
+            <div class="custom-label"><span class="custom-label-ico" aria-hidden="true">💇</span>髮型</div>
+            <div class="custom-card-grid cols-4" id="customHair"></div>
+          </div>
+          <div class="custom-group" data-section="cat">
+            <div class="custom-label"><span class="custom-label-ico" aria-hidden="true">🐱</span>貓貓</div>
+            <div class="custom-card-grid cols-3" id="customCat"></div>
+          </div>
+          <div class="custom-group" data-section="shirt">
+            <div class="custom-label"><span class="custom-label-ico" aria-hidden="true">👕</span>衫色</div>
+            <div class="custom-card-grid cols-4" id="customShirt"></div>
+          </div>
+          <label class="setting-row custom-switch-row"><span>小屋時段跟本地時間轉</span>
+            <input type="checkbox" id="optAutoPeriod" class="custom-switch-input" checked>
+            <span class="custom-switch" aria-hidden="true"><span class="custom-switch-knob"></span></span>
+          </label>
+        </div>
+        <div class="card">
+          <h2>靜坐累積</h2>
+          <p class="soft-hint" id="sitMinutesLine">喺三個場景坐低累積嘅分鐘會顯示喺呢度。</p>
+          <div class="sit-scenes" id="sitScenes"></div>
+          <div class="unlock-row" id="unlockRow"></div>
+        </div>
+        <div class="card">
+          <h2>關於呢個小屋</h2>
+          <p class="soft-hint">靜心小屋係私人角落。你寫嘅一句只留喺呢部裝置。冇排名，冇連勝壓力，唔寫都完全冇事。</p>
+        </div>
+      </div>
+
+      <nav class="nav nav-five" aria-label="主導覽">
+        <button type="button" class="on" data-page="home"><span class="ico">🏠</span>主頁</button>
+        <button type="button" data-page="mood"><span class="ico">♡</span>心情</button>
+        <button type="button" class="nav-center" data-page="record"><span class="ico record-ico">📔</span>記錄</button>
+        <button type="button" data-page="noise"><span class="ico">🐾</span>白噪音</button>
+        <button type="button" data-page="me"><span class="ico">🐱</span>我自己</button>
+      </nav>
+
+      <div class="modal-mask" id="editMask">
+        <div class="modal">
+          <h3>改一句</h3>
+          <div class="moods" id="editMoods"></div>
+          <div class="note-wrap" style="margin-top:8px"><input class="edit-note" id="editNote" type="text" maxlength="120" placeholder="一句就夠" aria-label="改一句"></div>
+          <div class="sheet-actions" style="margin-top:12px">
+            <button type="button" class="btn btn-soft" id="btnEditSave">儲存</button>
+            <button type="button" class="btn btn-ghost" id="btnEditCancel">取消</button>
+          </div>
+        </div>
+      </div>
+      <div class="toast" id="toast"></div>
+    </div>
+  </div>
+</div>
+<script src="jingxin/app.js"></script>
 <script id="jingxin-bridge">
 (function(){
-  var cabinFrame=document.getElementById('jingxinFrame');
   function openJingxin(){
     var host=document.getElementById('jingxinHost');
-    if(!host||host.classList.contains('open'))return;
+    if(!host)return;
     host.classList.add('open');
     host.setAttribute('aria-hidden','false');
     document.body.classList.add('jingxin-open');
-    var old=cabinFrame;
-    var frame=old.cloneNode(false);
-    frame.removeAttribute('src');
-    frame.addEventListener('load',function(){
-      var doc=frame.contentDocument;
-      if(!doc||frame!==cabinFrame)return;
-      var back=doc.querySelector('a[href="../index.html"]');
-      if(back) back.addEventListener('click',function(e){
-        if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
-        e.preventDefault();
-        closeJingxin(false);
-      });
-    });
-    frame.setAttribute('src','jingxin/index.html?v=room3d-v2');
-    cabinFrame=frame;
-    old.replaceWith(frame);
+    try{ if(window.__jingxin&&window.__jingxin.refresh) window.__jingxin.refresh(); }catch(e){}
     try{ history.pushState({jingxin:1},''); }catch(e){}
   }
   function closeJingxin(fromPop){
@@ -813,10 +1048,6 @@ body.jingxin-open #langsw{display:none}
     host.classList.remove('open');
     host.setAttribute('aria-hidden','true');
     document.body.classList.remove('jingxin-open');
-    var empty=cabinFrame.cloneNode(false);
-    empty.removeAttribute('src');
-    cabinFrame.replaceWith(empty);
-    cabinFrame=empty;
     if(!fromPop){ try{ if(history.state&&history.state.jingxin) history.back(); }catch(e){} }
   }
   window.__openJingxin=openJingxin;
@@ -859,6 +1090,77 @@ body.jingxin-open #langsw{display:none}
     window.visualViewport.addEventListener('resize', sync);
     window.visualViewport.addEventListener('scroll', sync);
   }
+})();
+</script>
+
+<style id="jingxin-room-v3-css">
+#jingxinHost #page-home #cabinStage.cabin-video-gb93{
+ width:100%!important;max-width:none!important;
+ height:max(320px,min(500px,calc(var(--jx-vvh,100dvh) - 340px)))!important;
+ min-height:0!important;max-height:none!important;aspect-ratio:auto!important;
+ flex:0 0 auto!important;position:relative;overflow:hidden!important;
+ background:#14100f!important;isolation:isolate;
+}
+#jingxinHost #page-home #cabinStage > :not(#jingxinRoomFrame){visibility:hidden!important;pointer-events:none!important;display:none!important}
+#jingxinHost #page-home #cabinStage > #wxBtn{display:flex!important;visibility:visible!important;pointer-events:auto!important;z-index:21!important}
+#jingxinHost #page-home #cabinStage > #lanternBadge.on{display:block!important;visibility:visible!important;z-index:21!important}
+#jingxinHost #page-home #cabinStage.room-panel-open > #wxBtn,
+#jingxinHost #page-home #cabinStage.room-panel-open > #lanternBadge.on{visibility:hidden!important;pointer-events:none!important}
+#jingxinHost #page-home #cabinStage > #jingxinRoomFrame{
+ display:block!important;position:absolute!important;inset:0!important;
+ width:100%!important;height:100%!important;border:0!important;margin:0!important;padding:0!important;
+ z-index:20!important;background:#14100f!important;overflow:hidden!important;
+}
+#jingxinHost #page-home:has(#cabinStage.cabin-video-gb93) #homeMoodBlock::after{content:none!important;display:none!important}
+#jingxinHost #page-home #cabinStage.cabin-video-gb93.room-panel-open{
+ height:max(320px,calc(var(--jx-vvh,100dvh) - 76px - var(--safe-b,0px)))!important;
+}
+@media(min-width:760px){
+ #jingxinHost #jingxinApp .app{width:100%!important;max-width:800px!important}
+ #jingxinHost #page-home #cabinStage.cabin-video-gb93{
+  height:max(380px,min(640px,calc(var(--jx-vvh,100dvh) - 360px)))!important;
+ }
+}
+</style>
+<script id="jingxin-room-v3">
+(function(){
+ var host=document.getElementById('jingxinHost');
+ var stage=document.getElementById('cabinStage');
+ if(!host||!stage)return;
+ var loaded=false;
+ function sync(){
+  var open=host.classList.contains('open');
+  if(open===loaded)return;
+  loaded=open;
+  var old=document.getElementById('jingxinRoomFrame');
+  var frame=old.cloneNode(false);
+  stage.classList.remove('room-panel-open');
+  if(open)frame.setAttribute('src','jingxin/index.html?embed=1&v=room3d-v3');
+  else frame.removeAttribute('src');
+  old.replaceWith(frame);
+ }
+ new MutationObserver(sync).observe(host,{attributes:true,attributeFilter:['class']});
+ addEventListener('message',function(e){
+  var frame=document.getElementById('jingxinRoomFrame');
+  if(!loaded||e.origin!==location.origin||!frame||e.source!==frame.contentWindow)return;
+  if(!e.data||e.data.type!=='jingxin-room-panel')return;
+  var open=!!e.data.open;
+  stage.classList.toggle('room-panel-open',open);
+  if(open){
+   var sc=stage.closest('.home-scroll');
+   if(sc)sc.scrollTop=0;
+  }
+ });
+ var pages=['page-home'];
+ var homePage=document.getElementById(pages[0]);
+ new MutationObserver(function(){
+  if(homePage.classList.contains('hidden')){
+   var frame=document.getElementById('jingxinRoomFrame');
+   stage.classList.remove('room-panel-open');
+   if(loaded&&frame&&frame.contentWindow)frame.contentWindow.postMessage({type:'jingxin-room-close-panel'},location.origin);
+  }
+ }).observe(homePage,{attributes:true,attributeFilter:['class']});
+ sync();
 })();
 </script>
 </body></html>
