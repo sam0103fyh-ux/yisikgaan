@@ -333,7 +333,7 @@
       if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 6) drag.moved = true;
       if (!drag.moved) return;
       az = Math.max(-0.45, Math.min(0.45, az - (e.clientX - drag.lx) * 0.004));
-      el = Math.max(6.5, Math.min(15, el - (e.clientY - drag.ly) * 0.022));
+      el = Math.max(6.5, Math.min(36, el - (e.clientY - drag.ly) * 0.022));
       drag.lx = e.clientX; drag.ly = e.clientY;
     }, true);
     addEventListener("pointerup", function () { drag = null; }, true);

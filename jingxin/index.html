@@ -205,8 +205,8 @@ void main(){
  // 水體起伏以橫向為主，避免沿岸圓弧紋主導觀感
  w+=sin(U*1.25 - flow)*.7;
  w+=sin(U*2.4 - flow*1.4 + V*.15)*.45;
- w+=sin(V*1.3 + U*.25)*.25;
- w+=(fb(vec2(U*.35 - flow*.25,V*.25))-.5)*.55;
+ w+=sin(V*1.3 + U*.25)*.25*(sea>.5?.35:1.);
+ w+=(fb(vec2(U*.35 - flow*.25,V*.25))-.5)*.55*(sea>.5?.45:1.);
  float rip=0.;
  if(rain>.5){for(int i=0;i<3;i++){float fi=float(i);vec2 cell=floor(vec2(U,V)*.45+fi*11.3);vec2 rc=cell+vec2(h(cell+fi),h(cell+fi+5.7));
   float ph=fract(t*(.8+fi*.23)+h(cell+fi+2.3));float dd=length((vec2(U,V)*.45-rc)*vec2(1.,1.3));
@@ -221,16 +221,34 @@ void main(){
  float crest=smoothstep(1.15,1.55,w);
  // 水平泡沫短劃：橫向拉長，整排由左掃到右（關鍵：唔好做直紋）
  // 橫向短劃泡沫（唔好直條）：沿水平線由左掃到右
+ // 維港水面：像素風格橫向波光，長短、疏密、深淺不一，線條微微起伏
+ // 位置用返舊亮劃同一個 sx - flow*140.，所以一樣由左向右、一樣慢
  float sx=gl_FragCoord.x, sy=gl_FragCoord.y;
- // 疏而粗嘅水平亮劃：sx-flow → 時間↑亮劃向右移（左→右）
- float row=smoothstep(2.5,0.,abs(mod(sy,28.)-14.));
- float phase=fract((sx - flow*140.)/48.);
- float seg=smoothstep(0.,.12,phase)*smoothstep(1.,.55,phase);
- float dash=row*seg;
- float row2=smoothstep(3.5,0.,abs(mod(sy+10.,46.)-23.));
- float phase2=fract((sx - flow*90.)/80.);
- float belt=row2*smoothstep(0.,.1,phase2)*smoothstep(1.,.7,phase2);
- col=mix(col,vec3(1.),max(dash*1.15,belt*.9)*sea);
+ float sxw=sx - flow*140.;
+ float qx=floor(sxw/3.);
+ // 水面橫線：沿左右慢慢起伏
+ float lineY=sy/3. + 1.3*sin(sxw*.016 + sy*.011) + .8*sin(sxw*.0061 - 1.7);
+ float lane=floor(lineY/4.5);
+ float inLane=step(mod(lineY,4.5),1.0);
+ float laneOn=step(.50,h(vec2(lane,7.3)));
+ float segLen=9.+floor(h(vec2(lane,3.1))*14.);
+ float off=h(vec2(lane,1.9))*7.;
+ float segId=floor(qx/segLen + off);
+ float segOn=step(.42,h(vec2(segId,lane*.37+2.)));
+ float segPh=fract(qx/segLen + off);
+ float taper=smoothstep(0.,.12,segPh)*smoothstep(1.,.84,segPh);
+ float tone=.55+.45*h(vec2(segId+5.,lane));
+ float glint=inLane*laneOn*segOn*taper*tone;
+ // 第二層：較短、較淡嘅小波光
+ float laneB=floor(lineY/4.5+.5);
+ float inB=step(mod(lineY+2.25,4.5),.9);
+ float segLenB=4.+floor(h(vec2(laneB,8.8))*6.);
+ float offB=h(vec2(laneB,6.2))*5.;
+ float segB=floor(qx/segLenB + offB);
+ float glintB=inB*step(.62,h(vec2(laneB,2.6)))*step(.5,h(vec2(segB,laneB*.41+9.)));
+ vec3 glintC=mix(lite,foamC,.6);
+ col=mix(col,glintC,glint*.62*sea);
+ col=mix(col,mix(mid,lite,.7),glintB*.40*sea);
  col=mix(col,foamC,crest*.25);
  float far=smoothstep(10.,42.,dist);
  vec3 skyC=skyTint(uKind>.5?vec3(.72,.80,.76):vec3(.62,.80,.92));
@@ -238,7 +256,7 @@ void main(){
  float cs=fb(vec2(U*.08 - flow*.03,V*.11));
  col*=1.-smoothstep(.5,.7,cs)*(.08+.07*cloudw+.04*rain)*(1.-night*.5);
  float sp=step(.97,h(floor(vec2(U,V)*vec2(1.1,1.8))+floor(t*2.5)));
- col=mix(col,vec3(1.),sp*.55*(1.-night*.45));
+ col=mix(col,vec3(1.),sp*.55*(1.-night*.45)*(sea>.5?.35:1.));
  col+=vec3(.85,.95,1.)*rip*.75;
  col=skyTint(col);
  float ang=atan(vW.x,-vW.z);
@@ -304,7 +322,7 @@ thai(){water('#7a9a4c','#a8bc60');ring(hills('#8a7fa0','#c4a8b8',185,40,5),56,32
  const chedi=tex(96,128,(R,O,T)=>{const G='#f2bc3c',D='#b9821f',L='#ffe58a';for(let i=0;i<4;i++){R(i%2?D:G,10+i*7,116-i*10,76-i*14,11);R(L,10+i*7,116-i*10,76-i*14,2)}O(G,48,78,22,18);O(L,40,72,6,9);R(D,36,56,24,8);T(G,48,8,13,50);for(let y=18;y<56;y+=7)R(D,40,y,16,2);R(L,47,0,3,12)});
  put(chedi,.12,16,7,9.3);put(chedi,-.28,24,4,5.3);
  put(tex(128,96,(R,O,T)=>{R('#f4ead8',22,56,84,38);for(let x=28;x<104;x+=15){R('#a8352c',x,66,8,28);R('#f2bc3c',x,64,8,3)}for(const[y,h]of[[30,52],[18,40],[6,28]]){T('#d9622b',64,y,h+10,26);T('#2f7a54',64,y,h,23);R('#f2bc3c',64-h-10,y+25,h*2+20,2)}R('#f2bc3c',63,0,3,10)}),1.57,16,10,7.5);grove(['palm','palm','green'],90,17)},
-hk(){liveSea();ring(hkSkyline(),42,40,-9.2);
+hk(){liveSea();ring(hkSkyline(),42,40,-9.2);hkAddLandmarks();
  // 較近一層矮岸線（唔含獨特地標），做出景深
  ring(tex(2048,128,(R0,O,T,g)=>{
   const W=2048,H=128,SHORE=120;
@@ -320,6 +338,243 @@ hk(){liveSea();ring(hkSkyline(),42,40,-9.2);
   }
   R('#3f4d58',0,SHORE,W,4);R('#9aa8b4',0,SHORE,W,1);
  }),36,14,-2.15)}
+}
+
+
+// 香港窗外地標：座標以預設窗景為準，左右兩扇窗都睇得到
+function hkViewY(d,sy){
+ const t=(.5-sy)*2*(3.3/4.8),p=-.18;
+ return 3+(t*d*Math.cos(p)+d*Math.sin(p))/(Math.cos(p)-t*Math.sin(p));
+}
+function hkLandmarks(kind){
+ const shapes={
+  peak:{w:160,h:88},
+  convention:{w:300,h:116},
+  boc:{w:132,h:260},
+  wheel:{w:180,h:190},
+  support:{w:180,h:190}
+ };
+ const sz=shapes[kind];
+ const t=tex(sz.w,sz.h,(R,O,T,g)=>{
+  const P=(c,pts)=>{g.fillStyle=c;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(Math.round(x),Math.round(y)):g.lineTo(Math.round(x),Math.round(y)));g.closePath();g.fill()};
+  const line=(c,pts,w=1)=>{g.strokeStyle=c;g.lineWidth=w;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.lineTo(x,y));g.stroke()};
+  if(kind==='peak'){
+   // 凌霄閣：外闊內窄嘅弧形觀景台，下面係多層柱廊
+   R('#293b40',28,48,104,36);
+   R('#d8d2bd',32,47,96,34);
+   for(let x=37;x<124;x+=12){
+    R('#365766',x,51,8,13);R('#587e88',x+1,52,3,10);
+    R('#405f68',x,68,8,11);R('#d9cba7',x+1,70,2,4);
+   }
+   R('#f1ead4',29,64,102,4);
+   R('#3c4945',23,81,114,7);R('#b9b5a1',23,80,114,3);
+   // 兩側向上伸展嘅碗形頂部
+   const bowl=(offset,c,top)=>{
+    g.fillStyle=c;g.beginPath();g.moveTo(5+offset,top);
+    g.lineTo(155-offset,top);
+    g.bezierCurveTo(143-offset,top+12,135-offset,top+30,124-offset,top+40);
+    g.lineTo(36+offset,top+40);
+    g.bezierCurveTo(25+offset,top+30,17-offset,top+12,5+offset,top);
+    g.closePath();g.fill();
+   };
+   bowl(0,'#293943',10);bowl(4,'#eee9d8',12);
+   const band=(y1,y2,c)=>{
+    const left=y=>{const k=(y-10)/40;return 9+29*Math.sin(Math.min(1,Math.max(0,k))*Math.PI/2)};
+    for(let y=y1;y<y2;y++){
+      const x=left(y);R(c,x,y,160-2*x,1);
+    }
+   };
+   band(17,25,'#416b7c');band(28,36,'#355b6c');band(39,45,'#456f7b');
+   for(let x=18;x<148;x+=10)for(let y=17;y<45;y++){
+    const k=(y-10)/40,edge=9+29*Math.sin(k*Math.PI/2);
+    if(x>edge+1&&x<160-edge-1)R(x<80?'#e1dfce':'#b5b9ae',x,y,2,1);
+   }
+   R('#293943',2,7,156,9);R('#fff8e5',2,7,156,5);R('#b7b5a6',4,12,152,3);
+   R('#f5f0df',12,2,136,2);
+   for(let x=13;x<=147;x+=12)R('#e5e1d0',x,2,2,6);
+   R('#fff9e8',35,49,90,4);
+   // 側面斜撐
+   line('#f3ebd5',[[30,51],[23,81]],4);line('#b7b5a6',[[130,51],[137,81]],4);
+  }
+  if(kind==='convention'){
+   // 會展：向海面延伸嘅白色弧形屋頂
+   P('#304454',[[4,94],[8,68],[70,48],[158,43],[230,58],[294,91],[296,111],[4,111]]);
+   R('#385b70',10,82,280,25);
+   for(let x=14;x<286;x+=12){
+    R(x%24===14?'#5e8da0':'#497b91',x,82,9,22);
+    R('#a6cbd1',x+1,84,2,8);
+   }
+   const roof=(x)=>{
+    // 左側較緩、右端長長收落，形成飛鳥展翼般嘅曲線
+    if(x<128){const k=(x-3)/125;return 88-80*Math.sin(Math.max(0,k)*Math.PI/2)}
+    const k=(x-128)/169;return 8+85*Math.pow(Math.min(1,k),1.65);
+   };
+   for(let x=3;x<=297;x++){
+    const y=roof(x);
+    const under=Math.max(y+5,88-9*Math.sin(Math.PI*(x-3)/294));
+    R('#344653',x,y-2,1,under-y+6);
+    R('#d9ded8',x,y,1,under-y);
+    R('#fffdf0',x,y,1,4);
+    if(under-y>12){
+      const mid=y+(under-y)*.55;
+      R('#f1f0e3',x,y+4,1,Math.max(1,mid-y-4));
+      R('#aebec3',x,under-7,1,5);
+      R('#f8f5e8',x,under-2,1,2);
+    }
+   }
+   for(const f of[.25,.48,.70,.87]){
+    const pts=[];
+    for(let x=5;x<296;x+=2){
+      const y=roof(x),under=Math.max(y+5,88-9*Math.sin(Math.PI*(x-3)/294));
+      pts.push([x,y+(under-y)*f]);
+    }
+    line('#b8c3c2',pts,1.5);
+   }
+   for(let x=20;x<290;x+=18){
+    const y=roof(x)+5,under=88-9*Math.sin(Math.PI*(x-3)/294)-7;
+    if(under>y)line('#d0d6d0',[[x,y],[x+(x-140)*.04,under]],1);
+   }
+   R('#eee9d9',5,91,290,4);
+   R('#344653',0,106,300,10);R('#e5dfcc',0,106,300,4);R('#8b9a9d',0,110,300,3);
+  }
+  if(kind==='boc'){
+   // 中銀大廈：逐級上升嘅三角柱、斜頂同白色交叉支架
+   const outline=[[7,258],[7,153],[35,111],[35,91],[88,24],[88,99],[125,143],[125,258]];
+   const outer=[[3,259],[3,151],[31,109],[31,89],[91,14],[92,97],[129,141],[129,259]];
+   P('#273e50',outer);
+   g.save();g.beginPath();outline.forEach(([x,y],i)=>i?g.lineTo(x,y):g.lineTo(x,y));g.closePath();g.clip();
+   R('#527f9b',0,0,132,260);
+   const tris=[
+    ['#8fb8c9',[[7,258],[7,190],[35,258]]],
+    ['#47718f',[[7,190],[35,190],[35,258]]],
+    ['#6d9fb5',[[35,258],[35,190],[88,258]]],
+    ['#a2c5d0',[[35,190],[88,190],[88,258]]],
+    ['#426b88',[[88,258],[88,190],[125,258]]],
+    ['#719fb3',[[88,190],[125,190],[125,258]]],
+    ['#a1c5d0',[[7,190],[7,125],[35,190]]],
+    ['#5b89a4',[[7,125],[35,125],[35,190]]],
+    ['#7eafc2',[[35,190],[35,125],[88,190]]],
+    ['#406984',[[35,125],[88,125],[88,190]]],
+    ['#8db7c7',[[88,190],[88,125],[125,190]]],
+    ['#4b7895',[[125,190],[125,125],[88,125]]],
+    ['#9fc4d0',[[35,125],[35,62],[88,125]]],
+    ['#527f9c',[[35,62],[88,62],[88,125]]],
+    ['#b0d0d7',[[35,62],[88,24],[88,62]]],
+    ['#6898ae',[[7,125],[7,90],[35,90],[35,125]]],
+    ['#6b9bb0',[[88,125],[88,80],[125,125]]]
+   ];
+   tris.forEach(([c,pts])=>P(c,pts));
+   for(let y=30;y<256;y+=6)R('rgba(225,240,242,.22)',0,y,132,1);
+   for(const x of[35,88])line('#dce8e9',[[x,24],[x,258]],2);
+   for(const y of[125,190,257])line('#e7eff0',[[0,y],[132,y]],2.5);
+   for(const [x1,x2] of[[7,35],[35,88],[88,125]]){
+    for(const [y1,y2] of[[62,125],[125,190],[190,257]]){
+      line('#f1f5ed',[[x1,y2],[x2,y1]],2.6);
+      line('#c6dce2',[[x1,y1],[x2,y2]],1.5);
+    }
+   }
+   g.restore();
+   line('#f5f6ec',outline,3);
+   line('#e8efed',[[80,36],[80,2]],2.5);
+   line('#e8efed',[[87,28],[87,0]],2.5);
+   R('#344b5b',3,253,126,7);R('#d9e2dc',4,252,124,3);
+  }
+  if(kind==='wheel'){
+   const cx=90,cy=90;
+   g.save();
+   for(const [c,w] of [['#294553',7],['#fff9e8',4]]){
+    g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.arc(cx,cy,76,0,Math.PI*2);g.stroke();
+   }
+   g.strokeStyle='#e8ece5';g.lineWidth=2;g.beginPath();g.arc(cx,cy,68,0,Math.PI*2);g.stroke();
+   for(let i=0;i<16;i++){
+    const a=i/16*Math.PI*2;
+    const x=cx+Math.cos(a)*77,y=cy+Math.sin(a)*77;
+    line('#344c58',[[cx,cy],[x,y]],3);
+    line('#f3f1df',[[cx,cy],[x,y]],1.5);
+   }
+   for(let i=0;i<16;i++){
+    const a=i/16*Math.PI*2,x=Math.round(cx+Math.cos(a)*79),y=Math.round(cy+Math.sin(a)*79);
+    R('#2c4552',x-6,y-5,12,12);
+    R(['#fff8df','#f1c96d','#e7f4f2','#e99c8b'][i%4],x-5,y-4,10,9);
+    R('#4c8195',x-3,y-2,6,4);
+    R('#fffdf0',x-5,y-4,10,2);
+   }
+   O('#2c4552',cx,cy,10,10);O('#fff8e5',cx,cy,7,7);O('#5c8490',cx,cy,3,3);
+   g.restore();
+  }
+  if(kind==='support'){
+   line('#2c4552',[[90,90],[55,184]],10);line('#2c4552',[[90,90],[125,184]],10);
+   line('#eeeede',[[90,90],[55,184]],6);line('#c5d0cb',[[90,90],[125,184]],6);
+   line('#e6e9dc',[[70,145],[110,145]],4);
+   R('#304552',35,181,110,9);R('#e8e2cc',35,180,110,4);
+  }
+ });
+ t.magFilter=V.NearestFilter;
+ return t;
+}
+
+function hkAddLandmarks(){
+ const d=34.8,W=4096,H=512,bottom=-9.2,ringH=45;
+ const convention=hkLandmarks('convention'),boc=hkLandmarks('boc'),wheel=hkLandmarks('wheel'),support=hkLandmarks('support');
+ const centers=[0,Math.PI/2];
+
+ // 用同一半徑嘅弧面，避免窗邊地標被前面岸線遮住
+ const layer=tex(W,H,(R,O,T,g)=>{
+  g.imageSmoothingEnabled=false;
+  for(const center of centers){
+   for(const [t,sx,top,height] of [[boc,.505,48,252],[convention,.745,185,116]]){
+    const sw=t.image.width,sh=t.image.height;
+    const width=height*sw/sh/960;
+    for(let i=0;i<sw;i++){
+      const x0=sx-width/2+width*i/sw;
+      const x1=sx-width/2+width*(i+1)/sw;
+      const a0=Math.atan((x0-.5)*2),a1=Math.atan((x1-.5)*2);
+      const a=(a0+a1)/2,forward=d*Math.cos(a);
+      const cx=(.5+center/(2*Math.PI))*W;
+      const tx0=cx-a0/(2*Math.PI)*W,tx1=cx-a1/(2*Math.PI)*W;
+      const py=sy=>(1-(hkViewY(forward,sy)+(-bottom))/ringH)*H;
+      const y0=py(top/660),y1=py((top+height)/660);
+      g.save();
+      g.translate(tx0,y0);
+      g.scale(-1,1);
+      g.drawImage(t.image,i,0,1,sh,0,0,Math.max(1,tx0-tx1+.35),y1-y0);
+      g.restore();
+    }
+   }
+  }
+ });
+ ring(layer,d,ringH,bottom).name='香港海旁地標';
+ convention.dispose();boc.dispose();
+
+ const place=(t,center,sx,top,height,radial,name)=>{
+  const angle=Math.atan((sx-.5)*2),forward=radial*Math.cos(angle);
+  const y1=hkViewY(forward,top/660),y0=hkViewY(forward,(top+height)/660);
+  const mid=hkViewY(forward,(top+height/2)/660);
+  const fwd=forward*Math.cos(-.18)+(mid-3)*Math.sin(-.18);
+  const aspect=t.image.width/t.image.height;
+  // 修正靠窗邊平面轉向造成嘅橫向縮短
+  const w=(height/660)*2*(3.3/4.8)*fwd*aspect;
+  const o=put(t,center-angle,radial,w,y1-y0,y0);
+  o.material.fog=false;o.name=name;
+  return o;
+ };
+ for(const center of centers){
+  place(support,center,.205,130,172,34.65,'摩天輪支架');
+  const wh=place(wheel,center,.205,130,172,34.5,'摩天輪');
+  const {height}=wh.geometry.parameters;
+  const hub=height*(100/190);
+  wh.geometry.translate(0,-hub,0);
+  wh.position.y+=hub;
+ }
+}
+
+// 保留原本普通樓宇嘅畫面大小同位置，移到新地標後面
+function hkBehindLandmarks(o){
+ const old=Math.hypot(o.position.x,o.position.z),k=35.3/old;
+ o.position.x*=k;o.position.z*=k;
+ o.position.y=3+(o.position.y-3)*k;
+ o.scale.multiplyScalar(k);
+ return o;
 }
 
 // 香港維港：高細節連續天際線（地標只一次），八方旅人式層次光影
@@ -361,23 +616,44 @@ function hkSkyline(){return tex(3072,384,(R0,O,T,g)=>{
   const y=ridge(x,148,30,2.2,14,5.5);
   R('#8ea4be',x,y,1,SHORE-y);R('#a7b9cd',x,y,1,2);
  }
+ const mainPy=sy=>(1-(hkViewY(42,sy)+9.2)/40)*384;
+ const peakInfo=x=>{
+   if(x<1080||x>=2720)return null;
+   const center=x<1920?1536:2304;
+   const angle=(center-x)/W*Math.PI*2;
+   const sx=.5+Math.tan(Math.max(-1.2,Math.min(1.2,angle)))/2;
+   const d=sx-.665;
+   const main=Math.exp(-Math.pow(Math.abs(d)/(d<0?.39:.34),1.35));
+   const shoulder=.22*Math.exp(-Math.pow((sx-.23)/.18,2));
+   return {sx,y:mainPy(.405-.285*main-.075*shoulder)};
+ };
  for(let x=0;x<W;x++){
   const pk=Math.exp(-(((x-1650)/150)**2))+.45*Math.exp(-(((x-1480)/90)**2));
-  const y=ridge(x,178,18,3.2,10,8)-72*pk;
+  const info=peakInfo(x);
+  const y=info?info.y:ridge(x,178,18,3.2,10,8)-72*pk;
   R('#2a5238',x,y,1,SHORE-y);
   R('#3d6e48',x,y,1,3);
   R('#568a58',x,y+2,1,2);
-  if(rnd(x*1.7)>.5)R('#1a3828',x,y+6+rnd(x*3.1)*42,1,2);
-  if(rnd(x*2.3)>.58)R('#6ea85a',x,y+3+rnd(x*4.1)*26,2,2);
-  if(rnd(x*3.1)>.8)R('#c8d68a',x,y+8+rnd(x)*22,1,1);
- }
- {const cx=1650;
-  R('#5a4e44',cx-6,96,12,22);R('#8a7a68',cx-5,96,4,22);
-  for(let j=0;j<18;j++){const hw=13+j*1.55;R(j%3?'#c8b498':'#dccab0',cx-hw,72+j,hw*2,1)}
-  R('#efe2c6',cx-14,72,28,2);R('#7a6a58',cx-38,92,76,5);R('#f2e6cc',cx-38,92,76,1);
-  for(let j=0;j<7;j++)R('#6a5a4c',cx-30+j*10,98,7,6);
-  R('#4a3e36',cx-1,60,3,14);
-  for(let k=0;k<14;k++){const x=cx-180+k*16,y=168-k*5.5+Math.sin(k)*1.4;R('#ffe7a0',x,y,2,2);R('#ffd27a',x,y+2,1,1)}
+  if(info){
+   R('#315f43',x,y,1,SHORE-y);
+   R('#a4c58b',x,y,1,2);
+   R('#6da56a',x,y+2,1,3);
+   for(let j=5;j<SHORE-y;j+=3){
+    const v=rnd(Math.floor(x/3)*1.31+Math.floor(j/3)*7.7);
+    if(info.sx<.665&&v<.55)R('#4d8553',x,y+j,1,3);
+    else if(info.sx>=.665&&v<.4)R('#234c3a',x,y+j,1,3);
+    else if(v>.9)R('#1c4033',x,y+j,1,3);
+   }
+   const second=mainPy(.285+.035*Math.sin(info.sx*8))+Math.abs(info.sx-.25)*30;
+   if(second>y+12){
+    R('#2d5c40',x,second,1,SHORE-second);
+    R('#60965c',x,second,1,2);
+   }
+  }else{
+   if(rnd(x*1.7)>.5)R('#1a3828',x,y+6+rnd(x*3.1)*42,1,2);
+   if(rnd(x*2.3)>.58)R('#6ea85a',x,y+3+rnd(x*4.1)*26,2,2);
+   if(rnd(x*3.1)>.8)R('#c8d68a',x,y+8+rnd(x)*22,1,1);
+  }
  }
  for(let x=0;x<W;x+=2)if(rnd(x*.7)>.32)R('rgba(210,225,235,.32)',x,SHORE-78-rnd(x)*28,3+rnd(x+1)*10,1);
  const colsK=['#6a7f96','#8a9eb0','#556a80','#a8927e','#74889c','#94a5b6','#687c90','#b8a696'];
@@ -459,6 +735,30 @@ function hkSkyline(){return tex(3072,384,(R0,O,T,g)=>{
   R('#3a5a30',x,SHORE-16,3,10);R('#5a8a40',x-4,SHORE-22,11,8);R('#7aaa58',x-2,SHORE-26,7,6);
  }
  for(let x=0;x<220;x++)for(let y=110;y<SHORE;y++)if((x+y)%3===0)R('rgba(180,200,220,.07)',x,y,1,1);
+ const peakTex=hkLandmarks('peak');
+ for(const center of[1536,2304]){
+   for(let k=0;k<40;k++){
+     const u=k/39;
+     const qx=.665-.24*u+Math.sin(u*Math.PI*2)*.035;
+     const xx=center-Math.atan((qx-.5)*2)/(2*Math.PI)*W;
+     const inf=peakInfo(xx);
+     if(inf)R('#b8b58b',xx,inf.y+10+u*22,3,1);
+   }
+   const sx=.665,angle=Math.atan((sx-.5)*2);
+   const cx=center-angle/(2*Math.PI)*W;
+   const top=mainPy(22/660),bottom=mainPy(86/660);
+   const d=42,mid=hkViewY(d,54/660);
+   const fwd=d*Math.cos(-.18)+(mid-3)*Math.sin(-.18);
+   const worldW=(64/660)*2*(3.3/4.8)*fwd*(160/88);
+   const pw=worldW/(2*Math.PI*42)*W/Math.cos(angle);
+   g.save();
+   g.imageSmoothingEnabled=false;
+   g.translate(Math.round(cx+pw/2),Math.round(top));
+   g.scale(-1,1);
+   g.drawImage(peakTex.image,0,0,Math.round(pw),Math.round(bottom-top));
+   g.restore();
+ }
+ peakTex.dispose();
  for(let x=W-220;x<W;x++)for(let y=110;y<SHORE;y++)if((x+y)%3===0)R('rgba(180,200,220,.07)',x,y,1,1);
 })}
 
@@ -612,23 +912,8 @@ function createWindowFx(){
     liveBoats.hk[slot]={a,d:34,dir:1};
    });
   }
-  const legs=fxTex('ferris-legs',40,40,(R,O)=>{
-   for(let j=0;j<38;j++){const k=j/38;R('#d8dde6',19-14*k,j,3,1);R('#d8dde6',18+14*k,j,3,1)}
-   R('#aab2c0',4,37,32,3);R('#f4f6fa',19,0,3,3);
-  });
-  const wheel=fxTex('ferris-wheel',64,64,(R,O)=>{
-   for(let k=0;k<180;k++){const an=k/180*6.283;for(const rr of[27,28,29]){R('#f7f2ff',32+Math.cos(an)*rr,32+Math.sin(an)*rr,1.4,1.4)}}
-   for(let k=0;k<12;k++){const an=k/12*6.283;for(let r=3;r<28;r++)R('#cfd6ea',32+Math.cos(an)*r,32+Math.sin(an)*r,1.2,1.2)}
-   for(let k=0;k<12;k++){const an=k/12*6.283,x=32+Math.cos(an)*28,y=32+Math.sin(an)*28;O(['#ff6f91','#ffd45f','#5fd0ff','#9dff9a'][k%4],x,y+1,3,3);R('#ffffff',x-1,y-2,2,1)}
-   O('#fff4c8',32,32,4,4);O('#ffcf6a',32,32,2,2);
-  });
-  {const a=.08,d=43.5;
-   const lg=fxSprite(legs,a,d,4.2,4.2,-2.0);
-   const wm=new V.MeshBasicMaterial({map:wheel,transparent:true,alphaTest:.2,side:2});TM.push(wm);
-   const wh=new V.Mesh(new V.PlaneGeometry(6.2,6.2),wm);F.add(wh);
-   wh.position.set(-Math.sin(a)*d,3.3,-Math.cos(a)*d);wh.rotation.y=a;
-   lg.position.y=-2.0;
-   loop((t,w)=>{wh.rotation.z=-t*.22;const glow=w==='night'?1.25:1;wm.color.setRGB(glow,glow,glow)});
+  for(const wh of F.children.filter(o=>o.name==='摩天輪')){
+   loop(t=>wh.rotation.set(0,wh.rotation.y,-t*.10));
   }
   // 中景獨立樓宇廣告牌：拉近層次，八方旅人式剪影
   const mkTower=(name,w,h,draw)=>fxTex(name,w,h,draw);
@@ -671,14 +956,14 @@ function createWindowFx(){
    R('#3f4d58',0,38,120,2);
   });
   // 佈位：左窗多港島中環，後窗多尖沙咀／灣仔，距離層次錯落
-  put(tBank,1.05,30,6.5,12.5,-2);
-  put(tIfc,0.72,31,6.0,14.5,-2);
-  put(tIcc,-0.05,32,6.2,13.5,-2);
+  hkBehindLandmarks(put(tBank,1.05,30,6.5,12.5,-2));
+  hkBehindLandmarks(put(tIfc,0.72,31,6.0,14.5,-2));
+  hkBehindLandmarks(put(tIcc,-0.05,32,6.2,13.5,-2));
   put(tPier,0.35,18,8.5,3.0,-2);
   put(tPier,1.25,19,8.0,2.8,-2);
-  put(tLow,0.95,26,11.0,4.0,-2);
-  put(tLow,0.25,27,10.5,3.8,-2);
-  put(tLow,1.45,28,9.5,3.5,-2);
+  hkBehindLandmarks(put(tLow,0.95,26,11.0,4.0,-2));
+  hkBehindLandmarks(put(tLow,0.25,27,10.5,3.8,-2));
+  hkBehindLandmarks(put(tLow,1.45,28,9.5,3.5,-2));
   // 近岸吊臂／旗杆點綴
   const crane=mkTower('mid-crane',64,48,(R)=>{
    R('#c4a060',2,40,60,4);R('#a08050',30,8,3,36);R('#d4b070',8,8,40,3);
@@ -853,7 +1138,7 @@ function tint(){const k={sun:0,cloud:1,rain:2,night:3}[weather()],c=['#bfe3fa','
 let az=0,zoom=1;
 function paint(){st.view=st.view||'forest';if(st.view!=scene3)build();else tint()}
 
-let el=10.5;const EL_MIN=6.5,EL_MAX=15,EL0=10.5,LOOK_Y=1;
+let el=10.5;const EL_MIN=6.5,EL_MAX=36,EL0=10.5,LOOK_Y=1;
 // 電腦寬螢幕：按畫面比例將鏡頭拉近，令立體房填滿視覺重心；手機維持原本 zoom=1
 const fitZoom=()=>{if(!(document.documentElement.classList.contains('embedded')&&innerWidth>=768))return 1;const cw=innerWidth,ch=Math.max(1,innerHeight-parseFloat(getComputedStyle(document.body).getPropertyValue('--barh')));const aspect=cw/ch;const f=aspect>=1.22?1:aspect/1.22;return Math.max(.62,Math.min(1,.9/f))};
 let zoomManual=false;window.__fitZoom=fitZoom;Object.defineProperty(window,'__zoomManual',{get:()=>zoomManual});window.__roomView=view;
