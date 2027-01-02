@@ -142,67 +142,143 @@
     group.name = "qsPresenceVisitors";
     S.scene.add(group);
     var scale = ROOM === "tszshan" ? 1 : 0.5;
-    function groundAt(x, z) {
-      var xp = window.__xp;
+    var FW = 40, FH = 48, PX = 0.0215;
+    var DEG = Math.PI / 180;
+
+    function localPlane() {
       try {
-        if (xp && typeof xp.ground === "function") { var y = xp.ground(x, z); if (typeof y === "number" && isFinite(y)) return y; }
-        if (xp && typeof xp.yAt === "function") { var y2 = xp.yAt(x, z); if (typeof y2 === "number" && isFinite(y2)) return y2; }
+        var av = window.__xp && window.__xp.avatar && window.__xp.avatar();
+        if (!av || !av.group) return null;
+        var kids = av.group.children;
+        for (var i = 0; i < kids.length; i++) {
+          var m = kids[i];
+          if (m.isMesh && m.geometry && m.geometry.type === "PlaneGeometry" && m.material && m.material.isShaderMaterial) return m;
+        }
       } catch (e) {}
-      var st = xp && xp.S;
-      return st && typeof st.y === "number" ? st.y : 0;
+      return null;
     }
-    // 用固定起步位置做基準，咁每個訪客喺所有人畫面入面都坐喺同一個位
-    var fixedAnchor = null;
-    function anchor() {
-      if (fixedAnchor) return fixedAnchor;
-      var xp = window.__xp, st = xp && xp.S;
-      if (st && typeof st.x === "number") { fixedAnchor = { x: st.x, z: st.z }; return fixedAnchor; }
-      return { x: 0, z: 0 };
+    function makeMaterial(tex) {
+      var lp = localPlane();
+      if (lp) {
+        var src = lp.material;
+        var mat = src.clone();
+        // clone 之後 uniforms 可能仍然共用，逐個複製，貼圖換做自己嘅畫布
+        var u = {};
+        for (var k in src.uniforms) u[k] = { value: src.uniforms[k].value };
+        u.map = { value: tex };
+        mat.uniforms = u;
+        return mat;
+      }
+      return new T.MeshBasicMaterial({ map: tex, alphaTest: 0.5, side: T.DoubleSide });
     }
-    // 喺自己起步位置前面，左右排開坐
-    function slotPos(slot) {
-      var a = anchor();
-      var row = Math.floor(slot / 6), col = slot % 6;
-      var side = col % 2 === 0 ? -1 : 1;
-      var k = Math.floor(col / 2) + 1;
-      var x = a.x + side * (0.9 + (k - 1) * 1.0) * (ROOM === "tszshan" ? 1.6 : 1);
-      var z = a.z - (2.4 + row * 1.3) * (ROOM === "tszshan" ? 1.6 : 1);
-      return { x: x, y: groundAt(x, z), z: z };
+    var tmpV = new T.Vector3();
+
+    function buildFigure(p) {
+      var root = new T.Group();
+      root.userData.noCollide = true;
+      var heading = new T.Object3D();
+      var canvas = document.createElement("canvas");
+      canvas.width = FW; canvas.height = FH;
+      var cx = canvas.getContext("2d");
+      var tex = new T.CanvasTexture(canvas);
+      tex.magFilter = T.NearestFilter; tex.minFilter = T.NearestFilter; tex.generateMipmaps = false;
+      if (T.SRGBColorSpace) tex.colorSpace = T.SRGBColorSpace;
+      var plane = new T.Mesh(new T.PlaneGeometry(FW * PX, FH * PX), makeMaterial(tex));
+      plane.userData.noCollide = true;
+      plane.frustumCulled = false;
+      var shadow = new T.Mesh(new T.CircleGeometry(0.3, 16).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.3, depthWrite: false }));
+      shadow.position.y = 0.02;
+      shadow.userData.noCollide = true;
+      shadow.renderOrder = 2;
+      root.add(heading, plane, shadow);
+      root.scale.setScalar(scale);
+      var fig = { root: root, heading: heading, plane: plane, canvas: canvas, cx: cx, tex: tex, key: "", view: "back" };
+      plane.onBeforeRender = function (renderer, scene, cam) {
+        root.getWorldPosition(tmpV);
+        var dx = cam.position.x - tmpV.x, dz = cam.position.z - tmpV.z;
+        var len = Math.hypot(dx, dz) || 1;
+        var wx = dx / len, wz = dz / len;
+        plane.rotation.set(0, Math.atan2(wx, wz), 0);
+        var E = heading.rotation.y, sn = Math.sin(E), cs = Math.cos(E);
+        var L = sn * wx + cs * wz, B = sn * wz - cs * wx;
+        var ang = Math.abs(Math.atan2(B, L)) * 180 / Math.PI;
+        var view = ang < 50 ? "front" : ang > 130 ? "back" : "side";
+        fig.view = view;
+        plane.scale.x = view === "side" && B < 0 ? -1 : 1;
+        plane.updateMatrixWorld(true);
+        paint(p, fig);
+      };
+      return fig;
+    }
+    function paint(p, fig) {
+      var L = window.__QSAvatarLook;
+      var pose = p.pose || {};
+      var mode = pose.mode || "stand";
+      // 行緊路：喺對方畫面自己播行路腳步循環，唔使逐格傳送腳步
+      var step = mode === "stand" ? (pose.walk ? (p.walkStep || 0) : (pose.step || 0)) : 0;
+      var arm = pose.arm || "none";
+      var bead = (pose.mala || 0) % 6;
+      var look = p.look || {};
+      var key = [fig.view, mode, step, arm, bead, lookKey(look)].join("|");
+      if (key === fig.key) return;
+      if (!L || typeof L.drawLookFrame !== "function" || typeof L.frameToImageData !== "function") return;
+      fig.key = key;
+      try {
+        var img = L.frameToImageData(fig.cx, L.drawLookFrame(fig.view, mode, step, arm, bead, look, L.BASE_CL));
+        fig.cx.putImageData(img, 0, 0);
+        fig.tex.needsUpdate = true;
+      } catch (e) { fig.key = ""; }
+    }
+    function place(p) {
+      if (!p.obj || !p.pose) return;
+      var o = p.obj;
+      o.root.position.set(p.rx, p.ry, p.rz);
+      o.heading.rotation.y = p.rh * DEG + Math.PI;
+      var step = p.pose.mode === "stand" ? (p.pose.step || 0) : 0;
+      o.plane.position.y = (FH / 2 - (FH - 46)) * PX + (step !== 0 ? PX : 0);
+      o.root.visible = true;
     }
     return {
       add: function (p) {
-        var tex = new T.CanvasTexture(drawSeated(p.look));
-        tex.magFilter = T.NearestFilter; tex.minFilter = T.NearestFilter;
-        if (T.SRGBColorSpace) tex.colorSpace = T.SRGBColorSpace;
-        var mat = new T.SpriteMaterial({ map: tex, transparent: true, depthWrite: false });
-        var sp = new T.Sprite(mat);
-        var h = 1.25 * scale, w = h * 32 / 36;
-        sp.scale.set(w, h, 1);
-        sp.center.set(0.5, 0.08);
-        var pos = slotPos(p.slot);
-        sp.position.set(pos.x, pos.y, pos.z);
-        sp.userData.presence = p.id;
-        group.add(sp);
-        p.obj = sp;
+        var fig = buildFigure(p);
+        fig.root.visible = !!p.pose;
+        fig.root.userData.presence = p.id;
+        group.add(fig.root);
+        p.obj = fig;
+        if (p.pose) { p.rx = p.pose.x; p.ry = p.pose.y; p.rz = p.pose.z; p.rh = p.pose.h; place(p); }
       },
       update: function (p) {
         if (!p.obj) return;
-        var tex = new T.CanvasTexture(drawSeated(p.look));
-        tex.magFilter = T.NearestFilter; tex.minFilter = T.NearestFilter;
-        if (T.SRGBColorSpace) tex.colorSpace = T.SRGBColorSpace;
-        p.obj.material.map = tex; p.obj.material.needsUpdate = true;
+        p.obj.key = "";
       },
       remove: function (p) {
         if (!p.obj) return;
-        group.remove(p.obj);
-        if (p.obj.material.map) p.obj.material.map.dispose();
-        p.obj.material.dispose();
+        group.remove(p.obj.root);
+        try {
+          p.obj.tex.dispose();
+          p.obj.plane.material.dispose();
+          p.obj.plane.geometry.dispose();
+        } catch (e) {}
         p.obj = null;
       },
-      reslot: function (p) {
-        if (!p.obj) return;
-        var pos = slotPos(p.slot);
-        p.obj.position.set(pos.x, pos.y, pos.z);
+      reslot: function () {},
+      // 每格畫面：將顯示位置慢慢移向對方最新位置，轉身亦平滑過渡
+      tick: function (dt) {
+        var a = Math.min(1, dt * 10);
+        peers.forEach(function (p) {
+          if (!p.obj || !p.pose) return;
+          if (p.rx === undefined) { p.rx = p.pose.x; p.ry = p.pose.y; p.rz = p.pose.z; p.rh = p.pose.h; }
+          var dx = p.pose.x - p.rx, dz = p.pose.z - p.rz;
+          if (Math.hypot(dx, dz) > 12) { p.rx = p.pose.x; p.rz = p.pose.z; p.ry = p.pose.y; }
+          p.rx += dx * a; p.rz += dz * a; p.ry += (p.pose.y - p.ry) * a;
+          if (p.pose.walk && p.pose.mode === "stand") {
+            p.walkPh = (p.walkPh || 0) + dt / 0.6 * Math.PI * 1.6;
+            p.walkStep = [0, 1, 0, -1][Math.floor(p.walkPh / (Math.PI / 2)) % 4];
+          } else { p.walkStep = 0; }
+          var dh = ((p.pose.h - p.rh + 540) % 360) - 180;
+          p.rh += dh * Math.min(1, dt * 12);
+          place(p);
+        });
       }
     };
   }
@@ -339,6 +415,68 @@
     sendMsg({ t: "look", look: l });
   }
 
+  // ---------- 動作同步：位置、面向、姿勢（企、行、坐、跪、鞠躬） ----------
+  // 用 Supabase Realtime broadcast 傳，唔用 Presence，避免超出免費計劃 Presence 每秒約 20 條嘅限制。
+  // 頻率：每 200 毫秒檢查一次，有變先傳，每個用戶最多每秒 5 條；冇郁就每 2 秒先傳一次（方便啱啱入嚟嘅人）。
+  var POSE_CHECK_MS = 200;
+  var POSE_HEARTBEAT_MS = 2000;
+  var lastPoseKey = "";
+  var lastPoseSent = 0;
+  var poseSentCount = 0;
+  var poseRecvCount = 0;
+  function r2(v) { return Math.round(v * 100) / 100; }
+  function myPose() {
+    var xp = window.__xp;
+    if (!xp || !xp.S) return null;
+    var st = xp.S;
+    var av = null;
+    try { av = xp.avatar && xp.avatar(); } catch (e) {}
+    var a = (av && av.st) || {};
+    var mode = a.mode || "stand";
+    if (["stand", "sit", "kneel", "bow"].indexOf(mode) < 0) mode = "stand";
+    var y = typeof st.yS === "number" ? st.yS : st.y;
+    return {
+      x: r2(st.x || 0), y: r2(y || 0), z: r2(st.z || 0),
+      h: r2(((st.h || 0) % 360 + 360) % 360),
+      mode: mode,
+      step: mode === "stand" ? (a.step || 0) : 0,
+      walk: mode === "stand" && (a.walk || 0) > 0.25 ? 1 : 0,
+      arm: a.arm || "none",
+      mala: (a.mala || 0) % 6
+    };
+  }
+  function cleanPose(m) {
+    if (!m || typeof m !== "object") return null;
+    var nums = ["x", "y", "z", "h"];
+    for (var i = 0; i < nums.length; i++) if (typeof m[nums[i]] !== "number" || !isFinite(m[nums[i]])) return null;
+    var mode = ["stand", "sit", "kneel", "bow"].indexOf(m.mode) >= 0 ? m.mode : "stand";
+    return { x: m.x, y: m.y, z: m.z, h: m.h, mode: mode, step: [-1, 0, 1].indexOf(m.step) >= 0 ? m.step : 0, walk: m.walk ? 1 : 0, arm: typeof m.arm === "string" ? m.arm.slice(0, 12) : "none", mala: typeof m.mala === "number" ? m.mala % 6 : 0 };
+  }
+  function applyPose(id, pose) {
+    if (!id || id === selfId || !pose) return;
+    var p = peers.get(id);
+    if (!p) return;          // 未喺在場名單（或者已離開）就唔理
+    var first = !p.pose;
+    p.pose = pose;
+    poseRecvCount++;
+    if (first && adapter && p.obj) { p.rx = pose.x; p.ry = pose.y; p.rz = pose.z; p.rh = pose.h; }
+  }
+  function sendPose(force) {
+    if (!connected) return;
+    var pose = myPose();
+    if (!pose) return;
+    var key = JSON.stringify(pose);
+    var now = Date.now();
+    if (!force && key === lastPoseKey && now - lastPoseSent < POSE_HEARTBEAT_MS) return;
+    lastPoseKey = key; lastPoseSent = now;
+    poseSentCount++;
+    if (TRANSPORT === "supabase") {
+      try { sbChannel && sbChannel.send({ type: "broadcast", event: "pose", payload: { id: selfId, p: pose } }); } catch (e) {}
+    } else {
+      sendMsg({ t: "pose", p: pose });
+    }
+  }
+
   // ---------- 同步 ----------
   function sendMsg(m) { if (sock && sock.readyState === 1) sock.send(JSON.stringify(m)); }
 
@@ -352,7 +490,7 @@
       if (adapter) adapter.reslot(p);
       return;
     }
-    p = { id: info.id, slot: info.slot || 0, look: info.look, obj: null };
+    p = { id: info.id, slot: info.slot || 0, look: info.look, obj: null, pose: null };
     peers.set(p.id, p);
     if (adapter) adapter.add(p);
     if (TRANSPORT === "ws") { onlineTotal = peers.size + 1; updateBadge(); }
@@ -375,6 +513,7 @@
     } else if (m.t === "peer") upsert(m.peer);
     else if (m.t === "leave") removePeer(m.id);
     else if (m.t === "look") { var p = peers.get(m.id); if (p) { p.look = m.look; if (adapter) adapter.update(p); } }
+    else if (m.t === "pose") applyPose(m.id, cleanPose(m.p));
   }
 
   function connectWS() {
@@ -439,6 +578,15 @@
       var ch = sbClient.channel("qingfengliao-" + ROOM, { config: { presence: { key: selfId } } });
       sbChannel = ch;
       ch.on("presence", { event: "sync" }, function () { if (ch === sbChannel) sbSync(); });
+      ch.on("broadcast", { event: "pose" }, function (msg) {
+        if (ch !== sbChannel || !msg || !msg.payload) return;
+        applyPose(msg.payload.id, cleanPose(msg.payload.p));
+      });
+      ch.on("broadcast", { event: "pose-req" }, function (msg) {
+        if (ch !== sbChannel || !msg || !msg.payload || msg.payload.id === selfId) return;
+        // 有新訪客入嚟，即刻將自己最新位置同姿勢傳出去
+        setTimeout(function () { if (ch === sbChannel) sendPose(true); }, 150 + Math.random() * 400);
+      });
       ch.on("presence", { event: "join" }, function () { if (ch === sbChannel) sbSync(); });
       ch.on("presence", { event: "leave" }, function () { if (ch === sbChannel) sbSync(); });
       ch.subscribe(function (status) {
@@ -450,6 +598,8 @@
             if (ch !== sbChannel) return;
             connected = true;
             sbSync();
+            sendPose(true);
+            try { ch.send({ type: "broadcast", event: "pose-req", payload: { id: selfId } }); } catch (e) {}
           }, function () {});
         } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
           connected = false;
@@ -471,6 +621,14 @@
     if (TRANSPORT === "ws") connectWS();
     else if (TRANSPORT === "supabase") connectSupabase();
     setInterval(pushLook, 2000);
+    setInterval(function () { sendPose(false); }, POSE_CHECK_MS);
+    var lastTick = performance.now();
+    (function tickLoop(now) {
+      var dt = Math.min(0.1, Math.max(0, (now - lastTick) / 1000));
+      lastTick = now;
+      if (adapter && adapter.tick) adapter.tick(dt);
+      requestAnimationFrame(tickLoop);
+    })(lastTick);
     window.addEventListener("pagehide", function () {
       closedByUs = true;
       try { sock && sock.close(); } catch (e) {}
@@ -482,9 +640,16 @@
       count: function () { return peers.size; },
       online: function () { return connected ? Math.max(1, onlineTotal) : 1; },
       transport: TRANSPORT,
-      peers: function () { return Array.from(peers.values()).map(function (p) { return { id: p.id, slot: p.slot, look: p.look, placed: !!p.obj, pos: p.obj && p.obj.position ? p.obj.position.toArray() : null }; }); },
+      peers: function () { return Array.from(peers.values()).map(function (p) { return { id: p.id, slot: p.slot, look: p.look, placed: !!p.obj, pos: p.obj && p.obj.root ? p.obj.root.position.toArray() : null }; }); },
       connected: function () { return connected; },
-      self: function () { return { id: selfId, slot: selfSlot }; }
+      self: function () { return { id: selfId, slot: selfSlot }; },
+      myPose: function () { return myPose(); },
+      poseStats: function () { return { sent: poseSentCount, received: poseRecvCount }; },
+      peersMotion: function () {
+        return Array.from(peers.values()).map(function (p) {
+          return { id: p.id, pose: p.pose, shown: p.obj && p.obj.root ? { visible: p.obj.root.visible, pos: p.obj.root.position.toArray().map(function (v) { return Math.round(v * 100) / 100; }), heading: Math.round((((p.rh || 0) % 360) + 360) % 360), view: p.obj.view, key: p.obj.key } : null };
+        });
+      }
     };
   }
 
